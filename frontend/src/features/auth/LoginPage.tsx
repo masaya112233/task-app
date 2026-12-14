@@ -1,0 +1,37 @@
+// ログイン画面（現在はレイアウトのみ。入力値の保持や送信処理はまだない）
+export function LoginPage() {
+  return (
+    // 画面全体を使い、中身を縦横の中央に配置する
+    <main className="flex min-h-screen items-center justify-center p-4">
+      {/* フォームの横幅はスマホでは画面いっぱい、PCでは最大 sm(24rem) まで */}
+      <form className="flex w-full max-w-sm flex-col gap-4">
+        <h1 className="text-center text-2xl font-bold">ログイン</h1>
+
+        {/* ラベルを入力欄の上に置くため、縦並び（flex-col）にする */}
+        <div className="flex flex-col gap-1">
+          <label htmlFor="email">メールアドレス</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            className="rounded border px-3 py-2"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="password">パスワード</label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            className="rounded border px-3 py-2"
+          />
+        </div>
+
+        <button type="submit" className="rounded border px-3 py-2 font-bold">
+          ログイン
+        </button>
+      </form>
+    </main>
+  )
+}
