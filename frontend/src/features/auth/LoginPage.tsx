@@ -2,24 +2,30 @@ import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { authRepository } from './authRepository'
 
-// ログイン画面（AuthRepository でログインし、結果をコンソールに出すところまで。ログイン後の画面移動などはまだない）
+// ログイン画面（AuthRepository でログインし、失敗時はエラーを表示する。ログイン後の画面移動などはまだない）
 export function LoginPage() {
   // 入力欄の値を覚えておく state（画面に表示する値と同じものを持つ）
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // 画面に出すエラーメッセージ（エラーがないときは null）
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   // フォーム送信時の処理：AuthRepository（認証の窓口）を通してログインする
-  // （今は動作確認のため結果をコンソールに出すだけ）
+  // （成功時は今は動作確認のためコンソールに出すだけ）
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     // ブラウザ標準の送信（ページの再読み込み）を止める
     e.preventDefault()
+    // 前回のエラーメッセージを消してから送信する
+    setErrorMessage(null)
 
     try {
       const user = await authRepository.login(email, password)
       console.log('ログイン成功', user)
     } catch (error) {
       // 失敗の理由は AuthRepository が Error のメッセージに入れている
-      console.log('ログイン失敗', error instanceof Error ? error.message : error)
+      setErrorMessage(
+        error instanceof Error ? error.message : 'ログインに失敗しました',
+      )
     }
   }
 
@@ -32,6 +38,15 @@ export function LoginPage() {
         className="flex w-full max-w-sm flex-col gap-4 rounded-lg border p-6"
       >
         <h1 className="text-center text-2xl font-bold">ログイン</h1>
+
+        {/* エラーメッセージ（エラーがあるときだけ表示）。
+            role="alert" で、画面読み上げソフトにもエラーが出たことを伝える。
+            色は表示設定（CSS変数）を作るときに付ける */}
+        {errorMessage && (
+          <p role="alert" className="rounded border px-3 py-2 text-sm">
+            ⚠ {errorMessage}
+          </p>
+        )}
 
         {/* ラベルを入力欄の上に置くため、縦並び（flex-col）にする */}
         <div className="flex flex-col gap-1">
