@@ -31,6 +31,12 @@ export function LoginPage() {
         <button type="submit" className="rounded border px-3 py-2 font-bold">
           ログイン
         </button>
+
+        {/* 新規登録画面へのリンク（見た目のみ）。href を付けていないため、クリックしても移動しない。
+            登録画面とルーティングを作ったら、React Router の Link に置き換える */}
+        <p className="text-center text-sm">
+          <a className="underline">新規登録の場合はこちら</a>
+        </p>
       </form>
     </main>
   )
