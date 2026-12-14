@@ -51,9 +51,9 @@ export function LoginPage() {
 
         {/* エラーメッセージ（エラーがあるときだけ表示）。
             role="alert" で、画面読み上げソフトにもエラーが出たことを伝える。
-            色は表示設定（CSS変数）を作るときに付ける */}
+            text-error は index.css で定義したエラー用の色（赤）。枠線も文字と同じ色になる */}
         {errorMessage && (
-          <p role="alert" className="rounded border px-3 py-2 text-sm">
+          <p role="alert" className="text-error rounded border px-3 py-2 text-sm">
             ⚠ {errorMessage}
           </p>
         )}
@@ -91,12 +91,6 @@ export function LoginPage() {
         >
           {isSubmitting ? 'ログイン中…' : 'ログイン'}
         </button>
-
-        {/* 新規登録画面へのリンク（見た目のみ）。href を付けていないため、クリックしても移動しない。
-            登録画面とルーティングを作ったら、React Router の Link に置き換える */}
-        <p className="text-center text-sm">
-          <a className="underline">新規登録の場合はこちら</a>
-        </p>
       </form>
     </main>
   )

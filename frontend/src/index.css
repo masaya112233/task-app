@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+/* 色の定義（CSS変数）。コンポーネントには色を直接書かず、ここで決めた名前を使う */
+:root {
+  /* エラー表示の色（赤） */
+  --error: oklch(57.7% 0.245 27.325);
+}
+
+/* 上の CSS 変数を Tailwind のクラス名（例：text-error）で使えるようにする */
+@theme inline {
+  --color-error: var(--error);
+}
