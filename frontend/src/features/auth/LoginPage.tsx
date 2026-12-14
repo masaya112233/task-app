@@ -1,36 +1,25 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
+import { authRepository } from './authRepository'
 
-// ログイン画面（/api/login を呼んで結果をコンソールに出すところまで。ログイン後の画面移動などはまだない）
+// ログイン画面（AuthRepository でログインし、結果をコンソールに出すところまで。ログイン後の画面移動などはまだない）
 export function LoginPage() {
   // 入力欄の値を覚えておく state（画面に表示する値と同じものを持つ）
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  // フォーム送信時の処理：/api/login にメールアドレスとパスワードを送る
-  // （今は動作確認のため結果をコンソールに出すだけ。
-  //   CLAUDE.md の方針に合わせ、後で AuthRepository に移す）
+  // フォーム送信時の処理：AuthRepository（認証の窓口）を通してログインする
+  // （今は動作確認のため結果をコンソールに出すだけ）
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     // ブラウザ標準の送信（ページの再読み込み）を止める
     e.preventDefault()
 
     try {
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      const data: unknown = await res.json()
-
-      // res.ok は HTTP ステータスが 200番台（成功）のとき true
-      if (res.ok) {
-        console.log('ログイン成功', data)
-      } else {
-        console.log('ログイン失敗', res.status, data)
-      }
+      const user = await authRepository.login(email, password)
+      console.log('ログイン成功', user)
     } catch (error) {
-      // サーバーにつながらないなど、通信そのものが失敗したとき
-      console.error('通信エラー', error)
+      // 失敗の理由は AuthRepository が Error のメッセージに入れている
+      console.log('ログイン失敗', error instanceof Error ? error.message : error)
     }
   }
 
