@@ -1,10 +1,27 @@
-// ログイン画面（現在はレイアウトのみ。入力値の保持や送信処理はまだない）
+import { useState } from 'react'
+import type { SubmitEvent } from 'react'
+
+// ログイン画面（入力値の保持と送信時の動作確認のみ。実際の認証処理はまだない）
 export function LoginPage() {
+  // 入力欄の値を覚えておく state（画面に表示する値と同じものを持つ）
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+
+  // フォーム送信時の処理（今は動作確認のため入力値をコンソールに出すだけ）
+  const handleSubmit = (e: SubmitEvent<HTMLFormElement>) => {
+    // ブラウザ標準の送信（ページの再読み込み）を止める
+    e.preventDefault()
+    console.log('ログイン送信', { email, password })
+  }
+
   return (
     // 画面全体を使い、中身を縦横の中央に配置する
     <main className="flex min-h-screen items-center justify-center p-4">
       {/* カード：枠線と内側の余白で囲む。横幅はスマホでは画面いっぱい、PCでは最大 sm(24rem) まで */}
-      <form className="flex w-full max-w-sm flex-col gap-4 rounded-lg border p-6">
+      <form
+        onSubmit={handleSubmit}
+        className="flex w-full max-w-sm flex-col gap-4 rounded-lg border p-6"
+      >
         <h1 className="text-center text-2xl font-bold">ログイン</h1>
 
         {/* ラベルを入力欄の上に置くため、縦並び（flex-col）にする */}
@@ -14,6 +31,8 @@ export function LoginPage() {
             id="email"
             type="email"
             autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="rounded border px-3 py-2"
           />
         </div>
@@ -24,6 +43,8 @@ export function LoginPage() {
             id="password"
             type="password"
             autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             className="rounded border px-3 py-2"
           />
         </div>
