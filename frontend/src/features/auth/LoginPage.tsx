@@ -9,12 +9,19 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   // 画面に出すエラーメッセージ（エラーがないときは null）
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // 通信中かどうか（true の間はログインボタンを押せなくする）
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   // フォーム送信時の処理：AuthRepository（認証の窓口）を通してログインする
   // （成功時は今は動作確認のためコンソールに出すだけ）
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     // ブラウザ標準の送信（ページの再読み込み）を止める
     e.preventDefault()
+    // 通信中なら何もしない（Enter キーでの送信も止めるため）
+    if (isSubmitting) {
+      return
+    }
+    setIsSubmitting(true)
     // 前回のエラーメッセージを消してから送信する
     setErrorMessage(null)
 
@@ -26,6 +33,9 @@ export function LoginPage() {
       setErrorMessage(
         error instanceof Error ? error.message : 'ログインに失敗しました',
       )
+    } finally {
+      // 成功・失敗のどちらでも、通信が終わったらボタンを押せる状態に戻す
+      setIsSubmitting(false)
     }
   }
 
@@ -73,8 +83,13 @@ export function LoginPage() {
           />
         </div>
 
-        <button type="submit" className="rounded border px-3 py-2 font-bold">
-          ログイン
+        {/* 通信中は disabled（押せない状態）にし、半透明にして押せないことを見た目でも伝える */}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="rounded border px-3 py-2 font-bold disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isSubmitting ? 'ログイン中…' : 'ログイン'}
         </button>
 
         {/* 新規登録画面へのリンク（見た目のみ）。href を付けていないため、クリックしても移動しない。
