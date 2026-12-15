@@ -5,37 +5,24 @@
   /* エラー表示の色（赤） */
   --error: oklch(57.7% 0.245 27.325);
 
-  /* タスク画面の色（タスク画面のレイアウト.md の指定どおり） */
-  /* ページ背景（薄いグレー）とカードの背景（白） */
-  --page: #f5f5f3;
-  --card: #ffffff;
-  /* 文字色：メイン／補足／薄い文字（完了済み・プレースホルダー） */
-  --text-main: #1f1f1f;
-  --text-sub: #6b6b6b;
-  --text-faint: #9a9a9a;
-  /* 区切り線 */
-  --divider: rgba(0, 0, 0, 0.08);
-  /* アクセントの青と、その薄い背景・薄い背景の上の文字 */
+  /* タスク画面・ヘッダーの色（タスク画面のレイアウト.md の指定どおり） */
+  /* 背景（白） */
+  --surface: #ffffff;
+  /* 枠線 */
+  --line: #e5e5e5;
+  /* 文字色：メイン／補助（完了したタスク・選ばれていないタブなど） */
+  --text-main: #191919;
+  --text-sub: #888888;
+  /* アプリアイコンの背景の青 */
   --accent: #378add;
-  --accent-soft: #e6f1fb;
-  --accent-text: #185fa5;
-  /* 優先度「高」タグの背景と文字 */
-  --priority-high-bg: #fcebeb;
-  --priority-high-text: #a32d2d;
 }
 
-/* 上の CSS 変数を Tailwind のクラス名（例：text-error, bg-page）で使えるようにする */
+/* 上の CSS 変数を Tailwind のクラス名（例：text-error, border-line）で使えるようにする */
 @theme inline {
   --color-error: var(--error);
-  --color-page: var(--page);
-  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
   --color-text-main: var(--text-main);
   --color-text-sub: var(--text-sub);
-  --color-text-faint: var(--text-faint);
-  --color-divider: var(--divider);
   --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-text: var(--accent-text);
-  --color-priority-high-bg: var(--priority-high-bg);
-  --color-priority-high-text: var(--priority-high-text);
 }
