@@ -34,12 +34,12 @@ export function TasksPage() {
   const selectedFilter = 'すべて'
 
   return (
-    // ページ全体：薄いグレーの背景。カードを横方向の中央に置く
-    <main className="bg-page text-text-main flex min-h-screen justify-center px-4 py-10">
+    // カードを横方向の中央に置く（背景色と画面の高さは HeaderLayout 側で指定している）
+    <main className="flex justify-center px-4 py-10">
       {/* カード：最大幅はスマホ 420px、画面幅 768px 以上（md:）では 720px に広げる。
           角丸 16px、0.5px の薄い枠線、影なし。余白は上24・左右22・下16px */}
       <div className="bg-card border-divider h-fit w-full max-w-[420px] rounded-2xl md:max-w-[720px] border-[0.5px] px-[22px] pt-6 pb-4">
-        {/* ===== ヘッダー ===== */}
+        {/* ===== カード内のヘッダー（日付・見出し・完了数。画面上部のヘッダーとは別） ===== */}
         {/* 左右に分けて置き、items-end で下揃えにする */}
         <header className="flex items-end justify-between gap-4">
           <div>
