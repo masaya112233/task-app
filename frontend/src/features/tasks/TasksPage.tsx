@@ -1,9 +1,12 @@
+import { useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import type { Task } from './task'
 
-// タスク画面（今はレイアウトだけ。タブの切り替え・追加・完了の切り替えなどの動きはまだない）
+// タスク画面（今動くのはタスクの追加だけ。タブの切り替え・完了の切り替え・編集・削除はまだない）
+// タスクは useState で画面の中だけに持っているので、再読み込みすると追加したタスクは消える
 // スマホ幅（767px 以下）での変更には max-md:（画面幅 768px 未満のときだけ効く）を付けている
 
-// 見た目を確認するための仮のデータ
+// 最初に表示する仮のデータ
 const sampleTasks: Task[] = [
   { id: '1', title: '企画書のドラフトを書く', done: false },
   { id: '2', title: '牛乳と卵を買う', done: false },
@@ -18,7 +21,41 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 export function TasksPage() {
-  const tasks = sampleTasks
+  // タスクの一覧（最初は仮のデータ）。追加すると、この state を新しい配列に置き換える
+  const [tasks, setTasks] = useState<Task[]>(sampleTasks)
+  // 追加の入力欄に入力中の文字
+  const [newTitle, setNewTitle] = useState('')
+
+  // 入力欄でキーが押されたときの処理：Enter でタスクを追加する
+  const handleNewTitleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') {
+      return
+    }
+    // 日本語入力で漢字に変換中の Enter（変換の確定）では追加しない。
+    // isComposing：変換中なら true。keyCode 229 は、Safari で変換確定の Enter を見分けるための値
+    if (e.nativeEvent.isComposing || e.keyCode === 229) {
+      return
+    }
+
+    // 前後の空白を取り除き、空文字なら追加しない
+    const title = newTitle.trim()
+    if (title === '') {
+      return
+    }
+
+    const newTask: Task = {
+      // crypto.randomUUID()：重ならない ID をブラウザに作ってもらう
+      id: crypto.randomUUID(),
+      title,
+      done: false,
+    }
+    // 新しいタスクを先頭に入れた、新しい配列を作って置き換える
+    // （state の配列は直接書き換えず、新しい配列を作るのが React のルール）
+    setTasks((current) => [newTask, ...current])
+    // 追加したら入力欄を空にする
+    setNewTitle('')
+  }
+
   // 今は「すべて」タブが選ばれている状態で表示する
   const selectedTab = 'すべて'
   // 編集中の見た目を確認するため、2件目（牛乳と卵を買う）を編集中として表示する。
@@ -55,11 +92,14 @@ export function TasksPage() {
       {/* ===== タスクリスト（角丸 12px、枠線付き） ===== */}
       {/* overflow-hidden：中身が角丸からはみ出さないようにする */}
       <div className="border-line mt-4 overflow-hidden rounded-xl border">
-        {/* 先頭：タスク追加の入力欄 */}
+        {/* 先頭：タスク追加の入力欄。入力した文字は newTitle に覚えておく */}
         <input
           type="text"
           aria-label="新しいタスク"
           placeholder="タスクを追加してEnter"
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          onKeyDown={handleNewTitleKeyDown}
           className="border-line placeholder:text-text-sub block w-full border-b px-4 py-3 text-[15px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         />
 
