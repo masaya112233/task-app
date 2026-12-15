@@ -36,8 +36,9 @@ export function TasksPage() {
   return (
     // ページ全体：薄いグレーの背景。カードを横方向の中央に置く
     <main className="bg-page text-text-main flex min-h-screen justify-center px-4 py-10">
-      {/* カード：最大幅 420px、角丸 16px、0.5px の薄い枠線、影なし。余白は上24・左右22・下16px */}
-      <div className="bg-card border-divider h-fit w-full max-w-[420px] rounded-2xl border-[0.5px] px-[22px] pt-6 pb-4">
+      {/* カード：最大幅はスマホ 420px、画面幅 768px 以上（md:）では 600px に広げる。
+          角丸 16px、0.5px の薄い枠線、影なし。余白は上24・左右22・下16px */}
+      <div className="bg-card border-divider h-fit w-full max-w-[420px] rounded-2xl md:max-w-[600px] border-[0.5px] px-[22px] pt-6 pb-4">
         {/* ===== ヘッダー ===== */}
         {/* 左右に分けて置き、items-end で下揃えにする */}
         <header className="flex items-end justify-between gap-4">
