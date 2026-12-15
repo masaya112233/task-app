@@ -1,17 +1,11 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import type { Task } from './task'
+import { useTasks } from './useTasks'
 
-// タスク画面（今動くのはタスクの追加だけ。タブの切り替え・完了の切り替え・編集・削除はまだない）
-// タスクは useState で画面の中だけに持っているので、再読み込みすると追加したタスクは消える
+// タスク画面（今動くのは一覧の読み込みとタスクの追加だけ。タブの切り替え・完了の切り替え・編集・削除はまだない）
+// データの読み書きは useTasks → TaskRepository → /api/tasks（開発中は MSW の偽のAPI）の順に行う
 // スマホ幅（767px 以下）での変更には max-md:（画面幅 768px 未満のときだけ効く）を付けている
-
-// 最初に表示する仮のデータ
-const sampleTasks: Task[] = [
-  { id: '1', title: '企画書のドラフトを書く', done: false },
-  { id: '2', title: '牛乳と卵を買う', done: false },
-  { id: '3', title: 'メールの返信', done: true },
-]
 
 // 絞り込みタブの表示名
 const tabLabels = ['すべて', '未完了', '完了']
@@ -21,13 +15,17 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 export function TasksPage() {
-  // タスクの一覧（最初は仮のデータ）。追加すると、この state を新しい配列に置き換える
-  const [tasks, setTasks] = useState<Task[]>(sampleTasks)
+  // タスクの一覧・読み込み中かどうか・読み込みエラー・追加する関数
+  const { tasks, isLoading, loadError, addTask } = useTasks()
   // 追加の入力欄に入力中の文字
   const [newTitle, setNewTitle] = useState('')
+  // 追加の通信中かどうか（通信中に Enter を連打しても、二重に追加しないため）
+  const [isAdding, setIsAdding] = useState(false)
+  // 追加に失敗したときのメッセージ（失敗していなければ null）
+  const [addError, setAddError] = useState<string | null>(null)
 
   // 入力欄でキーが押されたときの処理：Enter でタスクを追加する
-  const handleNewTitleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const handleNewTitleKeyDown = async (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter') {
       return
     }
@@ -39,21 +37,23 @@ export function TasksPage() {
 
     // 前後の空白を取り除き、空文字なら追加しない
     const title = newTitle.trim()
-    if (title === '') {
+    if (title === '' || isAdding) {
       return
     }
 
-    const newTask: Task = {
-      // crypto.randomUUID()：重ならない ID をブラウザに作ってもらう
-      id: crypto.randomUUID(),
-      title,
-      done: false,
+    setIsAdding(true)
+    // 前回のエラーメッセージを消してから送信する
+    setAddError(null)
+    try {
+      await addTask(title)
+      // 追加できたら入力欄を空にする（失敗したときは、入力し直さずに済むよう残しておく）
+      setNewTitle('')
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : 'タスクの追加に失敗しました')
+    } finally {
+      // 成功・失敗のどちらでも、通信が終わったら次の追加をできるようにする
+      setIsAdding(false)
     }
-    // 新しいタスクを先頭に入れた、新しい配列を作って置き換える
-    // （state の配列は直接書き換えず、新しい配列を作るのが React のルール）
-    setTasks((current) => [newTask, ...current])
-    // 追加したら入力欄を空にする
-    setNewTitle('')
   }
 
   // 今は「すべて」タブが選ばれている状態で表示する
@@ -103,12 +103,29 @@ export function TasksPage() {
           className="border-line placeholder:text-text-sub block w-full border-b px-4 py-3 text-[15px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         />
 
-        {/* タスク一覧。divide-y：行と行の間にだけ枠線を引く */}
-        <ul className="divide-line divide-y">
-          {tasks.map((task) => (
-            <TaskRow key={task.id} task={task} isEditing={task.id === editingTaskId} />
-          ))}
-        </ul>
+        {/* 追加に失敗したときのメッセージ（失敗したときだけ表示）。
+            role="alert" で、画面読み上げソフトにもエラーが出たことを伝える */}
+        {addError && (
+          <p role="alert" className="text-error border-line border-b px-4 py-2 text-[13px]">
+            ⚠ {addError}
+          </p>
+        )}
+
+        {/* 一覧の部分：読み込み中 → 「読み込み中…」、失敗 → エラーメッセージ、成功 → タスク一覧 */}
+        {isLoading ? (
+          <p className="text-text-sub px-4 py-3 text-sm">読み込み中…</p>
+        ) : loadError ? (
+          <p role="alert" className="text-error px-4 py-3 text-sm">
+            ⚠ {loadError}
+          </p>
+        ) : (
+          // タスク一覧。divide-y：行と行の間にだけ枠線を引く
+          <ul className="divide-line divide-y">
+            {tasks.map((task) => (
+              <TaskRow key={task.id} task={task} isEditing={task.id === editingTaskId} />
+            ))}
+          </ul>
+        )}
       </div>
     </main>
   )

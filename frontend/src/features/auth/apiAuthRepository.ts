@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../api/getErrorMessage'
 import type { AuthRepository, User } from './authRepository'
 
 // サーバーから返ってきた値が User の形になっているか確かめる
@@ -10,19 +11,6 @@ function isUser(value: unknown): value is User {
     'email' in value &&
     typeof value.email === 'string'
   )
-}
-
-// サーバーから返ってきたエラーの値からメッセージを取り出す（なければ null）
-function getErrorMessage(value: unknown): string | null {
-  if (
-    typeof value === 'object' &&
-    value !== null &&
-    'message' in value &&
-    typeof value.message === 'string'
-  ) {
-    return value.message
-  }
-  return null
 }
 
 // 認証の窓口の API 版（/api/... にリクエストを送る）
