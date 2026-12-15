@@ -1,7 +1,5 @@
-import { Link } from 'react-router'
-
 // 画面上部のヘッダー（今はレイアウトだけ）。
-// 左にアプリアイコン、右にプロフィールの2つだけを置く
+// 左に見出し「タスク管理アプリ」、右にプロフィールの2つだけを置く
 // スマホ幅（767px 以下）での変更には max-md:（画面幅 768px 未満のときだけ効く）を付けている
 
 type HeaderProps = {
@@ -9,26 +7,16 @@ type HeaderProps = {
   email: string
 }
 
-// キーボード操作でフォーカスが当たったときに出す輪
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-
 export function Header({ email }: HeaderProps) {
   return (
     // sticky top-0：スクロールしても画面の上に貼り付いたままにする。
     // z-10：下の画面の内容より手前に表示する。高さは PC 56px、スマホ 52px
     <header className="bg-surface border-line sticky top-0 z-10 border-b">
-      {/* 中身の幅はメイン部分（最大 640px）とそろえる */}
-      <div className="mx-auto flex h-14 max-w-[640px] items-center justify-between gap-3 px-5 max-md:h-[52px] max-md:px-[14px]">
-        {/* 左：アプリアイコン（ホームへのリンク）。アプリ名の文字は出さず、読み上げ用の名前だけ付ける。
-            Link：React Router のリンク。<a> タグとして表示され、ページを再読み込みせずに移動する */}
-        <Link
-          to="/"
-          aria-label="タスク管理アプリ ホーム"
-          className={`bg-accent flex size-[34px] shrink-0 items-center justify-center rounded-[9px] text-white max-md:size-[30px] ${focusRing}`}
-        >
-          <ListChecksIcon />
-        </Link>
+      {/* 中身は画面の横幅いっぱいに使い、見出しは左端・プロフィールは右端に置く。
+          左右の余白は PC 24px、スマホ 14px */}
+      <div className="flex h-14 items-center justify-between gap-3 px-6 max-md:h-[52px] max-md:px-[14px]">
+        {/* 左：見出し。whitespace-nowrap で途中で折り返さないようにする */}
+        <p className="shrink-0 text-lg font-bold whitespace-nowrap max-md:text-base">タスク管理アプリ</p>
 
         {/* 右：プロフィール（丸いアバター＋メールアドレスを、枠線付きのピル型にまとめる）。
             min-w-0：中のメールアドレスを省略表示できるように、縮むことを許可する。
@@ -49,15 +37,6 @@ export function Header({ email }: HeaderProps) {
 }
 
 // ===== アイコン（SVG で描く。aria-hidden で読み上げの対象から外す） =====
-
-// チェック付きのリストのアイコン
-function ListChecksIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 max-md:size-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 7l2 2 4-4M3 17l2 2 4-4M13 6h8M13 12h8M13 18h8" />
-    </svg>
-  )
-}
 
 // 人の形のアイコン（アバター）
 function UserIcon() {
