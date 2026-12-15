@@ -21,6 +21,9 @@ export function TasksPage() {
   const tasks = sampleTasks
   // 今は「すべて」タブが選ばれている状態で表示する
   const selectedTab = 'すべて'
+  // 編集中の見た目を確認するため、2件目（牛乳と卵を買う）を編集中として表示する。
+  // 編集中の行をなくしたいときは null にする
+  const editingTaskId: string | null = '2'
 
   return (
     // 1カラム。最大幅 640px で中央寄せ。余白は PC 24px 20px、スマホ 12px 14px
@@ -63,28 +66,106 @@ export function TasksPage() {
         {/* タスク一覧。divide-y：行と行の間にだけ枠線を引く */}
         <ul className="divide-line divide-y">
           {tasks.map((task) => (
-            <li key={task.id}>
-              {/* label で包むと、タイトルをクリックしてもチェックボックスが切り替わる */}
-              <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
-                {/* defaultChecked：最初の状態だけ決める書き方（動きを付けるときに useState で管理する形に変える） */}
-                <input
-                  type="checkbox"
-                  defaultChecked={task.done}
-                  className={`accent-accent size-[18px] shrink-0 ${focusRing}`}
-                />
-                {/* 完了したタスクは取り消し線＋グレー文字。長い名前は折り返す */}
-                <span
-                  className={`min-w-0 text-[15px] break-words ${
-                    task.done ? 'text-text-sub line-through' : ''
-                  }`}
-                >
-                  {task.title}
-                </span>
-              </label>
-            </li>
+            <TaskRow key={task.id} task={task} isEditing={task.id === editingTaskId} />
           ))}
         </ul>
       </div>
     </main>
+  )
+}
+
+type TaskRowProps = {
+  task: Task
+  // 編集中（タスク名が入力欄になっている状態）かどうか
+  isEditing: boolean
+}
+
+// タスク一覧の1行
+// - ふだん：チェックボックス → タスク名 → 編集ボタン → 削除ボタン
+// - 編集中：チェックボックス → タスク名の入力欄（Enter で保存、Esc で取り消し。動きはまだない）
+function TaskRow({ task, isEditing }: TaskRowProps) {
+  // defaultChecked：最初の状態だけ決める書き方（動きを付けるときに useState で管理する形に変える）
+  const checkbox = (
+    <input
+      type="checkbox"
+      defaultChecked={task.done}
+      aria-label={isEditing ? task.title : undefined}
+      className={`accent-accent size-[18px] shrink-0 ${focusRing}`}
+    />
+  )
+
+  if (isEditing) {
+    return (
+      <li className="flex items-center gap-3 px-4 py-2">
+        {checkbox}
+        {/* タスク名の入力欄。今のタスク名を最初から入れておく */}
+        <input
+          type="text"
+          aria-label="タスク名を編集"
+          defaultValue={task.title}
+          className={`border-line min-w-0 flex-1 rounded-md border px-2 py-1 text-[15px] ${focusRing}`}
+        />
+      </li>
+    )
+  }
+
+  return (
+    // group：子の要素が「この行にカーソルが乗ったか」「行の中にフォーカスがあるか」を使えるようにする目印
+    <li className="group flex items-center gap-1 pr-2">
+      {/* label で包むと、タスク名をクリックしてもチェックボックスが切り替わる。
+          ボタンを label の中に入れると押したときの動きがややこしくなるので、ボタンは label の外に置く */}
+      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pl-4">
+        {checkbox}
+        {/* 完了したタスクは取り消し線＋グレー文字。長い名前は折り返す */}
+        <span
+          className={`min-w-0 text-[15px] break-words ${
+            task.done ? 'text-text-sub line-through' : ''
+          }`}
+        >
+          {task.title}
+        </span>
+      </label>
+
+      {/* 編集・削除ボタン：
+          - スマホなど、カーソルを乗せられない端末では常に表示する
+          - カーソルを乗せられる端末（hover:hover）では普段は透明にし、
+            行にカーソルを乗せたときか、行の中にキーボードでフォーカスがあるときだけ表示する */}
+      <div className="flex shrink-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
+        <button
+          type="button"
+          aria-label={`「${task.title}」を編集`}
+          className={`text-text-sub hover:text-text-main rounded-md p-1.5 ${focusRing}`}
+        >
+          <PencilIcon />
+        </button>
+        <button
+          type="button"
+          aria-label={`「${task.title}」を削除`}
+          className={`text-text-sub hover:text-text-main rounded-md p-1.5 ${focusRing}`}
+        >
+          <TrashIcon />
+        </button>
+      </div>
+    </li>
+  )
+}
+
+// ===== アイコン（SVG で描く。aria-hidden で読み上げの対象から外す） =====
+
+// 鉛筆のアイコン（編集）
+function PencilIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
+// ゴミ箱のアイコン（削除）
+function TrashIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+    </svg>
   )
 }
