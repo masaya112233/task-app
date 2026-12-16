@@ -8,7 +8,7 @@ function isTask(value: unknown): value is Task {
     typeof value === 'object' &&
     value !== null &&
     'id' in value &&
-    typeof value.id === 'string' &&
+    typeof value.id === 'number' &&
     'title' in value &&
     typeof value.title === 'string' &&
     'done' in value &&

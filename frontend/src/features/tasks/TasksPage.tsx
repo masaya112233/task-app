@@ -60,7 +60,7 @@ export function TasksPage() {
   const selectedTab = 'すべて'
   // 編集中の見た目を確認するため、2件目（牛乳と卵を買う）を編集中として表示する。
   // 編集中の行をなくしたいときは null にする
-  const editingTaskId: string | null = '2'
+  const editingTaskId: number | null = 2
 
   return (
     // 1カラム。最大幅 640px で中央寄せ。余白は PC 24px 20px、スマホ 12px 14px
