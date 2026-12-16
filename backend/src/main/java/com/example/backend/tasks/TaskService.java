@@ -10,7 +10,7 @@ import com.example.backend.users.UserRepository;
 
 @Service
 public class TaskService {
-    private static final Long CURRENT_USER_ID = 1L;
+    private static final Long CURRENT_USER_ID = 21L;
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;

@@ -1,14 +1,10 @@
--- 開発用のテストデータ（管理者ユーザー1人と、そのタスク5件）
+-- 開発用のテストデータ（管理者のタスク5件）
+-- 管理者はアプリの起動時に作られる（AdminInitializer）ので、先に一度アプリを起動しておくこと
 -- taskapp ユーザーで FREEPDB1 に接続して実行する。何度実行しても同じ状態になる
 
--- 前回入れたテストデータを消す（ON DELETE CASCADE で、このユーザーのタスクも一緒に消える）
-DELETE FROM users WHERE email = 'admin@example.com';
-
--- 管理者ユーザー
--- password_hash は仮の値。この値ではログインできない
--- （本物のハッシュは、ログイン機能を作るときに設定する）
-INSERT INTO users (email, password_hash, role)
-VALUES ('admin@example.com', 'dummy-hash', 'ADMIN');
+-- 管理者のタスクを全部消す（ユーザーは消さない）
+DELETE FROM tasks
+WHERE user_id = (SELECT id FROM users WHERE email = 'admin@example.com');
 
 -- タスク5件。作成日時をずらして、新しい順に並べたときの順番がわかるようにする
 INSERT INTO tasks (user_id, title, done, created_at, updated_at)
