@@ -15,6 +15,8 @@ export type User = {
 export interface AuthRepository {
   // ログインする。成功したらユーザー情報を返し、失敗したらエラーを投げる
   login(email: string, password: string): Promise<User>
+  // ログイン中のユーザーを返す。ログインしていなければ null。通信の失敗などはエラーを投げる
+  me(): Promise<User | null>
 }
 
 // アプリで実際に使う中身。差し替えるときはここだけを変える

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { authRepository } from './authRepository'
+import { Navigate } from 'react-router'
+import { useAuth } from './authContext'
 
 // ログイン画面（AuthRepository でログインし、成功したらタスク画面へ移動、失敗時はエラーを表示する）
 export function LoginPage() {
@@ -12,11 +12,9 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   // 通信中かどうか（true の間はログインボタンを押せなくする）
   const [isSubmitting, setIsSubmitting] = useState(false)
-  // 別の画面へ移動するための関数を受け取る（React Router の機能）
-  const navigate = useNavigate()
+  // ログイン中のユーザーと、ログインする関数（AuthProvider から受け取る）
+  const { user, login } = useAuth()
 
-  // フォーム送信時の処理：AuthRepository（認証の窓口）を通してログインする
-  // （成功したらタスク画面へ移動する。ログインしたユーザーの情報はまだどこにも保存していない）
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     // ブラウザ標準の送信（ページの再読み込み）を止める
     e.preventDefault()
@@ -29,10 +27,8 @@ export function LoginPage() {
     setErrorMessage(null)
 
     try {
-      await authRepository.login(email, password)
-      // タスク画面へ移動する。replace: true で履歴のログイン画面を置き換え、
-      // ブラウザの「戻る」でログイン画面に戻らないようにする
-      navigate('/tasks', { replace: true })
+      // ログインに成功すると user が入り、下の Navigate でタスク画面へ移動する
+      await login(email, password)
     } catch (error) {
       // 失敗の理由は AuthRepository が Error のメッセージに入れている
       setErrorMessage(
@@ -42,6 +38,11 @@ export function LoginPage() {
       // 成功・失敗のどちらでも、通信が終わったらボタンを押せる状態に戻す
       setIsSubmitting(false)
     }
+  }
+
+  // ログイン済みならタスク画面へ（ログイン直後と、ログイン済みで /login を開いたときの両方）
+  if (user !== null) {
+    return <Navigate to="/tasks" replace />
   }
 
   return (

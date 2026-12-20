@@ -42,4 +42,27 @@ export const apiAuthRepository: AuthRepository = {
     }
     return data
   },
+
+  async me() {
+    let res: Response
+    try {
+      res = await fetch('/api/auth/me')
+    } catch {
+      throw new Error('サーバーに接続できませんでした')
+    }
+
+    // 401 は「エラー」ではなく「ログインしていない」という普通の答えなので、null を返す
+    if (res.status === 401) {
+      return null
+    }
+
+    const data: unknown = await res.json().catch(() => null)
+    if (!res.ok) {
+      throw new Error(getErrorMessage(data) ?? 'ログイン状態の確認に失敗しました')
+    }
+    if (!isUser(data)) {
+      throw new Error('サーバーから予期しない応答がありました')
+    }
+    return data
+  },
 }
