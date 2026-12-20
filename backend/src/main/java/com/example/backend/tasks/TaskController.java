@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;           
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 // /api/tasks へのリクエストを受け付けるクラス
 @RestController
@@ -23,13 +25,18 @@ public class TaskController {
     }
 
     @GetMapping
-    public List<TaskResponse> getTasks() {
-        return taskService.findMyTasks();
+    public List<TaskResponse> getTasks(@AuthenticationPrincipal Jwt jwt) {
+        // JWT の sub（ログイン中のユーザーの id）を取り出して Service に渡す
+        Long userId = Long.valueOf(jwt.getSubject());
+        return taskService.findMyTasks(userId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public TaskResponse createTask(@Valid @RequestBody CreateTaskRequest request) {
-        return taskService.create(request);
+    public TaskResponse createTask(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CreateTaskRequest request) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        return taskService.create(userId, request);
     }
 }

@@ -7,10 +7,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.users.User;
 import com.example.backend.users.UserRepository;
+import com.example.backend.auth.UnauthenticatedException;
 
 @Service
 public class TaskService {
-    private static final Long CURRENT_USER_ID = 21L;
 
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
@@ -21,17 +21,18 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> findMyTasks() {
-        return taskRepository.findByUserIdOrderByCreatedAtDesc(CURRENT_USER_ID)
+    public List<TaskResponse> findMyTasks(Long userId) {
+        return taskRepository.findByUserIdOrderByCreatedAtDesc(userId)
                 .stream()
                 .map(TaskResponse::from)
                 .toList();
     }
 
     @Transactional
-    public TaskResponse create(CreateTaskRequest request) {
+    public TaskResponse create(Long userId, CreateTaskRequest request) {
 
-        User user = userRepository.findById(CURRENT_USER_ID).orElseThrow();
+        User user = userRepository.findById(userId)
+                .orElseThrow(UnauthenticatedException::new);
 
         Task task = new Task(user, request.title().trim());
         Task saved = taskRepository.save(task);
