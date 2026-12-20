@@ -1,9 +1,13 @@
 import { apiAuthRepository } from './apiAuthRepository'
 
+// ユーザーの役割（バックエンドの Role と同じ値）
+export type Role = 'ADMIN' | 'USER'
+
 // ログインしたユーザーの情報
 export type User = {
-  id: string
+  id: number
   email: string
+  role: Role
 }
 
 // 認証の窓口（どんな関数があるかの約束）。

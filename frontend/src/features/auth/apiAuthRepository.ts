@@ -7,9 +7,11 @@ function isUser(value: unknown): value is User {
     typeof value === 'object' &&
     value !== null &&
     'id' in value &&
-    typeof value.id === 'string' &&
+    typeof value.id === 'number' &&
     'email' in value &&
-    typeof value.email === 'string'
+    typeof value.email === 'string' &&
+    'role' in value &&
+    (value.role === 'ADMIN' || value.role === 'USER')
   )
 }
 
@@ -18,7 +20,7 @@ export const apiAuthRepository: AuthRepository = {
   async login(email, password) {
     let res: Response
     try {
-      res = await fetch('/api/login', {
+      res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
