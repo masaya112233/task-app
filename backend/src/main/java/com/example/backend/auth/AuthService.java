@@ -30,4 +30,10 @@ public class AuthService {
 
         return user;
     }
+
+    // ログイン中のユーザーを id で取ってくる。いなければ例外（→ 401）
+    public User getCurrentUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(UnauthenticatedException::new);
+    }
 }

@@ -7,6 +7,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import com.example.backend.users.User;
 
@@ -36,5 +39,15 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(LoginResponse.from(user));
+    }
+
+    @GetMapping("/me")
+    public LoginResponse me(@AuthenticationPrincipal Jwt jwt) {
+        // 検証済みの JWT の sub（ユーザーの id）を取り出す
+        Long userId = Long.valueOf(jwt.getSubject());
+
+        // DB から最新のユーザー情報を取って返す
+        User user = authService.getCurrentUser(userId);
+        return LoginResponse.from(user);
     }
 }
