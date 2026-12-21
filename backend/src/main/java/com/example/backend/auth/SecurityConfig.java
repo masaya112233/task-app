@@ -29,6 +29,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // トークンの作り直しも、access_token が切れた状態で呼ぶのでログイン不要にする
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
+                        // ログアウトも、ログインが切れていても呼べるようにする（Cookie を消して終われるように）
+                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
                         // エラー画面への内部転送は通す（本当のエラーが 401 に化けないように）
                         .requestMatchers("/error").permitAll()
                         // それ以外はすべてログインが必要

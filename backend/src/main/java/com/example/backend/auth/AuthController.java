@@ -64,6 +64,20 @@ public class AuthController {
                 .body(LoginResponse.from(user));
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = AuthCookieService.REFRESH_TOKEN_COOKIE, required = false) String refreshToken) {
+        // ① この端末のリフレッシュトークンを DB から消す（なければ何もしない）
+        refreshTokenService.revoke(refreshToken);
+
+        // ② Cookie を2つとも消す指示を付けて、204 No Content（成功・返す中身なし）を返す
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE,
+                        authCookieService.deleteAccessTokenCookie().toString(),
+                        authCookieService.deleteRefreshTokenCookie().toString())
+                .build();
+    }
+
     @GetMapping("/me")
     public LoginResponse me(@AuthenticationPrincipal Jwt jwt) {
         // 検証済みの JWT の sub（ユーザーの id）を取り出す

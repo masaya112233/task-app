@@ -1,5 +1,7 @@
 package com.example.backend.auth;
 
+import java.util.Set;
+
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
@@ -10,12 +12,15 @@ import jakarta.servlet.http.HttpServletRequest;
 @Component
 public class CookieBearerTokenResolver implements BearerTokenResolver{
 
+    private static final Set<String> SKIP_URIS = Set.of(
+            "/api/auth/login",
+            "/api/auth/refresh",
+            "/api/auth/logout");
+
     @Override
     public String resolve(HttpServletRequest request) {
-        // ログイン API とトークン作り直し API では JWT を読まない
-        // （古い・壊れた・期限切れの Cookie が残っていても呼べるように）
-        String uri = request.getRequestURI();
-        if ("/api/auth/login".equals(uri) || "/api/auth/refresh".equals(uri)) {
+        // ログイン・トークン作り直し・ログアウトの API では JWT を読まない
+        if (SKIP_URIS.contains(request.getRequestURI())) {
             return null;
         }
 
