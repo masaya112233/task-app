@@ -34,6 +34,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
                         // ログアウトも、ログインが切れていても呼べるようにする（Cookie を消して終われるように）
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
+                        // CSRF トークンの受け取りは、ログイン前にも必要なのでログイン不要にする
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         // エラー画面への内部転送は通す（本当のエラーが 401 に化けないように）
                         .requestMatchers("/error").permitAll()
                         // それ以外はすべてログインが必要

@@ -15,7 +15,8 @@ public class CookieBearerTokenResolver implements BearerTokenResolver{
     private static final Set<String> SKIP_URIS = Set.of(
             "/api/auth/login",
             "/api/auth/refresh",
-            "/api/auth/logout");
+            "/api/auth/logout",
+            "/api/auth/csrf");
 
     @Override
     public String resolve(HttpServletRequest request) {

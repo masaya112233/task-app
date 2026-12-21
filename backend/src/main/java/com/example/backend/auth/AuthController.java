@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.web.csrf.CsrfToken;
 
 import com.example.backend.users.User;
 
@@ -86,5 +87,13 @@ public class AuthController {
         // DB から最新のユーザー情報を取って返す
         User user = authService.getCurrentUser(userId);
         return LoginResponse.from(user);
+    }
+
+    @GetMapping("/csrf")
+    public ResponseEntity<Void> csrf(CsrfToken csrfToken) {
+        // トークンの値を取り出すと、Spring Security が XSRF-TOKEN Cookie をレスポンスに付けてくれる
+        // （フロントはこの Cookie を読んで、POST などのときにヘッダーに入れる）
+        csrfToken.getToken();
+        return ResponseEntity.noContent().build();
     }
 }
