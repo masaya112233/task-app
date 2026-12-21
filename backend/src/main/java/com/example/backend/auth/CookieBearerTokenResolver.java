@@ -12,8 +12,10 @@ public class CookieBearerTokenResolver implements BearerTokenResolver{
 
     @Override
     public String resolve(HttpServletRequest request) {
-        // ログイン API では JWT を読まない（古い・壊れた Cookie が残っていてもログインできるように）
-        if ("/api/auth/login".equals(request.getRequestURI())) {
+        // ログイン API とトークン作り直し API では JWT を読まない
+        // （古い・壊れた・期限切れの Cookie が残っていても呼べるように）
+        String uri = request.getRequestURI();
+        if ("/api/auth/login".equals(uri) || "/api/auth/refresh".equals(uri)) {
             return null;
         }
 
