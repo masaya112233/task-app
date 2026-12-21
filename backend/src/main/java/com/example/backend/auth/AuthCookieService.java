@@ -13,6 +13,10 @@ public class AuthCookieService {
     public static final String ACCESS_TOKEN_COOKIE = "access_token";
     // リフレッシュトークンを入れる Cookie の名前
     public static final String REFRESH_TOKEN_COOKIE = "refresh_token";
+    // access_token を送る範囲（/api 以下のすべての API）
+    private static final String ACCESS_TOKEN_PATH = "/api";
+    // refresh_token を送る範囲（/api/auth 以下。refresh とログアウトで使う）
+    private static final String REFRESH_TOKEN_PATH = "/api/auth";
     
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
@@ -35,7 +39,7 @@ public class AuthCookieService {
                 .httpOnly(true)                          // JavaScript から読めなくする
                 .secure(secure)                          // true なら HTTPS のときだけ送る
                 .sameSite("Lax")                         // ほかのサイトからの POST では送らない
-                .path("/api")                            // /api 以下へのリクエストのときだけ送る
+                .path(ACCESS_TOKEN_PATH)                            // /api 以下へのリクエストのときだけ送る
                 .maxAge(jwtService.getAccessTokenTtl())  // JWT の有効期限（15分）とそろえる
                 .build();
     }
@@ -48,8 +52,30 @@ public class AuthCookieService {
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Lax")
-                .path("/api/auth/refresh")                        // 更新 API のときだけ送る
+                .path(REFRESH_TOKEN_PATH)                        // 更新 API のときだけ送る
                 .maxAge(refreshTokenService.getRefreshTokenTtl()) // 7日とそろえる
+                .build();
+    }
+
+    // access_token の Cookie を消すための Cookie を返す（ログアウトで使う）
+    public ResponseCookie deleteAccessTokenCookie() {
+        return deleteCookie(ACCESS_TOKEN_COOKIE, ACCESS_TOKEN_PATH);
+    }
+
+    // refresh_token の Cookie を消すための Cookie を返す（ログアウトで使う）
+    public ResponseCookie deleteRefreshTokenCookie() {
+        return deleteCookie(REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_PATH);
+    }
+
+    // 中身を空にし、有効期限を 0 秒にした Cookie を作る。
+    // ブラウザは、名前と path が同じ Cookie を受け取ると、それを消してくれる
+    private ResponseCookie deleteCookie(String name, String path) {
+        return ResponseCookie.from(name, "")
+                .httpOnly(true)
+                .secure(secure)
+                .sameSite("Lax")
+                .path(path)
+                .maxAge(0)
                 .build();
     }
 }
