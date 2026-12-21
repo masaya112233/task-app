@@ -34,10 +34,11 @@ public class AuthController {
 
         // ② JWT を入れた Cookie を作る
         ResponseCookie cookie = authCookieService.createAccessTokenCookie(user);
+        ResponseCookie refreshCookie = authCookieService.createRefreshTokenCookie(user);
 
         // ③ Cookie をヘッダーに付けて、ユーザー情報を JSON で返す
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .header(HttpHeaders.SET_COOKIE, cookie.toString(), refreshCookie.toString())
                 .body(LoginResponse.from(user));
     }
 

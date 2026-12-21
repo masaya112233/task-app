@@ -1,0 +1,73 @@
+package com.example.backend.auth;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.HexFormat;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.example.backend.users.User;
+
+@Service
+public class RefreshTokenService {
+    
+    // トークンの長さ（32バイト = 256ビット。当てずっぽうでは当たらない長さ）
+    private static final int TOKEN_BYTES = 32;
+
+    // 予測できない乱数を作る道具（パスワードやトークン向け）
+    private final SecureRandom secureRandom = new SecureRandom();
+
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final Duration refreshTokenTtl;
+
+    public RefreshTokenService(
+            RefreshTokenRepository refreshTokenRepository,
+            @Value("${app.jwt.refresh-token-ttl}") Duration refreshTokenTtl) {
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.refreshTokenTtl = refreshTokenTtl;
+    }
+
+    // 新しいリフレッシュトークンを作って DB に保存し、元の文字列を返す（これを Cookie に入れる）
+    public String create(User user) {
+        String token = generateToken();
+
+        // DB には元の文字列ではなくハッシュ値を保存する
+        RefreshToken refreshToken = new RefreshToken(
+                user,
+                hash(token),
+                LocalDateTime.now().plus(refreshTokenTtl));
+        refreshTokenRepository.save(refreshToken);
+
+        return token;
+    }
+
+    // リフレッシュトークンの有効期限（Cookie の有効期限をそろえるために使う）
+    public Duration getRefreshTokenTtl() {
+        return refreshTokenTtl;
+    }
+
+    // ランダムな文字列を作る（Cookie に入れても問題ない文字だけを使う）
+    private String generateToken() {
+        byte[] bytes = new byte[TOKEN_BYTES];
+        secureRandom.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    // SHA-256 のハッシュ値を16進数の文字列（64文字）にする
+    private String hash(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashed = digest.digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashed);
+        } catch (NoSuchAlgorithmException e) {
+            // SHA-256 はどの Java にも必ずあるので、ここに来ることはない
+            throw new IllegalStateException("SHA-256 が使えません", e);
+        }
+    }
+}
