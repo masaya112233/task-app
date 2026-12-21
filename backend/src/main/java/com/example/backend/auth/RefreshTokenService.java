@@ -95,4 +95,18 @@ public class RefreshTokenService {
             throw new IllegalStateException("SHA-256 が使えません", e);
         }
     }
+
+    // 受け取ったリフレッシュトークンを取り消す（DB から消す）。ログアウトで使う。
+    // トークンがない・見つからないときは何もしない（ログアウトは何度押しても成功にするため）
+    @Transactional
+    public void revoke(String token) {
+        // Cookie が送られてこなかった（もうログアウト済みなど）
+        if (token == null || token.isBlank()) {
+            return;
+        }
+
+        // 見つかったときだけ消す
+        refreshTokenRepository.findByTokenHash(hash(token))
+                .ifPresent(refreshTokenRepository::delete);
+    }
 }
