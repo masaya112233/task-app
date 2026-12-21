@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useAuth } from '../auth/authContext'
 
 // ヘッダー右側のプロフィール。押すとドロップダウンメニュー（下に開く小さなメニュー）が開く。
-// メニューの「ユーザーを追加」「ログアウト」は、今は押すとメニューが閉じるだけ（中身の処理はまだない）
+// メニューの「ユーザーを追加」は、今は押すとメニューが閉じるだけ（中身の処理はまだない）
 
 type ProfileMenuProps = {
   // プロフィールに表示するメールアドレス
@@ -15,6 +16,8 @@ const focusRing =
 export function ProfileMenu({ email }: ProfileMenuProps) {
   // メニューが開いているかどうか
   const [isOpen, setIsOpen] = useState(false)
+  // ログアウトする関数（AuthProvider から受け取る）
+  const { logout } = useAuth()
   // プロフィールとメニューを囲む部分（この外側がクリックされたらメニューを閉じるために使う）
   const containerRef = useRef<HTMLDivElement>(null)
   // プロフィールのボタン（Esc で閉じたあと、フォーカスをここに戻すために使う）
@@ -57,9 +60,16 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
     }
   }, [isOpen])
 
-  // メニューの項目を押したときの処理（今はメニューを閉じるだけ）
+  // 「ユーザーを追加」を押したときの処理（今はメニューを閉じるだけ）
   const handleItemClick = () => {
     setIsOpen(false)
+  }
+
+  // 「ログアウト」を押したとき：メニューを閉じてからログアウトする。
+  // 終わると user が null になり、RequireAuth がログイン画面へ移動してくれる
+  const handleLogout = async () => {
+    setIsOpen(false)
+    await logout()
   }
 
   return (
@@ -100,7 +110,7 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
             </button>
           </li>
           <li>
-            <button type="button" onClick={handleItemClick} className={menuItemClass}>
+            <button type="button" onClick={handleLogout} className={menuItemClass}>
               ログアウト
             </button>
           </li>
