@@ -11,6 +11,7 @@ import java.util.HexFormat;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.users.User;
 
@@ -45,6 +46,30 @@ public class RefreshTokenService {
         refreshTokenRepository.save(refreshToken);
 
         return token;
+    }
+
+    // 受け取ったリフレッシュトークンを確かめて使い切り（DB から消す）、持ち主のユーザーを返す
+    // 見つからない・期限切れなら例外（→ 401）
+    @Transactional
+    public User consume(String token) {
+        // Cookie が送られてこなかった
+        if (token == null || token.isBlank()) {
+            throw new UnauthenticatedException();
+        }
+
+        // DB にはハッシュ値で保存しているので、ハッシュ値にしてから探す
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hash(token))
+                .orElseThrow(UnauthenticatedException::new);
+
+        // 期限切れなら失敗
+        if (refreshToken.isExpired()) {
+            throw new UnauthenticatedException();
+        }
+
+        // 一度使ったトークンは消す（ローテーション：同じトークンは二度と使えない）
+        refreshTokenRepository.delete(refreshToken);
+
+        return refreshToken.getUser();
     }
 
     // リフレッシュトークンの有効期限（Cookie の有効期限をそろえるために使う）
