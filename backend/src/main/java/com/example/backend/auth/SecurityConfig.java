@@ -17,10 +17,13 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             CookieBearerTokenResolver cookieBearerTokenResolver,
-            JsonAuthenticationEntryPoint jsonAuthenticationEntryPoint) throws Exception {
+            JsonAuthenticationEntryPoint jsonAuthenticationEntryPoint,
+            JsonAccessDeniedHandler jsonAccessDeniedHandler) throws Exception {
         http
-                // 仮：CSRF 対策は最後のステップで入れるので、今は止めておく
-                .csrf(csrf -> csrf.disable())
+                // CSRF 対策（SPA 向けの設定）：
+                // サーバーが XSRF-TOKEN Cookie（JavaScript から読める）でトークンを渡し、
+                // フロントは POST などのときに同じ値を X-XSRF-TOKEN ヘッダーに入れて送る。合わなければ 403
+                .csrf(csrf -> csrf.spa())
                 // JWT 方式なので、サーバー側のセッション（JSESSIONID）は作らない
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -43,7 +46,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(jsonAuthenticationEntryPoint))
                 // Cookie がない（未ログイン）ときの返事
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(jsonAuthenticationEntryPoint))
+                        .authenticationEntryPoint(jsonAuthenticationEntryPoint)
+                        .accessDeniedHandler(jsonAccessDeniedHandler))
+                        
                 // Spring が用意しているログイン画面は使わない（自分で API を作るため）
                 .formLogin(form -> form.disable())
                 // ブラウザのポップアップでログインする方式（Basic 認証）も使わない
