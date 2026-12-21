@@ -61,5 +61,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(loggedIn)
   }
 
-  return <AuthContext value={{ user, isLoading, login }}>{children}</AuthContext>
+  // ログアウトする。サーバーへの通知が失敗しても、最後に必ず未ログインにする。
+  // user が null になると、RequireAuth がログイン画面へ移動してくれる
+  const logout = async () => {
+    try {
+      await authRepository.logout()
+    } catch {
+      // サーバーにつながらないときなども、画面上はログアウトさせる
+    }
+    setUser(null)
+  }
+
+  return <AuthContext value={{ user, isLoading, login, logout }}>{children}</AuthContext>
 }

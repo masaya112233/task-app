@@ -9,6 +9,8 @@ export type AuthContextValue = {
   isLoading: boolean
   // ログインする。失敗したらエラーを投げる
   login: (email: string, password: string) => Promise<void>
+  // ログアウトする。サーバーへの通知が失敗しても、画面上は必ずログアウトする（エラーは投げない）
+  logout: () => Promise<void>
 }
 
 // ログイン状態を入れる Context。AuthProvider の外では null になる

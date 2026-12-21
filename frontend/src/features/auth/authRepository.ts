@@ -17,6 +17,8 @@ export interface AuthRepository {
   login(email: string, password: string): Promise<User>
   // ログイン中のユーザーを返す。ログインしていなければ null。通信の失敗などはエラーを投げる
   me(): Promise<User | null>
+  // ログアウトする（サーバーに Cookie とリフレッシュトークンを消してもらう）。通信の失敗などはエラーを投げる
+  logout(): Promise<void>
 }
 
 // アプリで実際に使う中身。差し替えるときはここだけを変える

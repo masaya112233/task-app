@@ -66,4 +66,19 @@ export const apiAuthRepository: AuthRepository = {
     }
     return data
   },
+
+  async logout() {
+    let res: Response
+    try {
+      // ログアウトにトークンの作り直しはいらないので、apiFetch ではなく fetch を使う
+      res = await fetch('/api/auth/logout', { method: 'POST' })
+    } catch {
+      throw new Error('サーバーに接続できませんでした')
+    }
+
+    // 成功は 204（中身なし）なので、JSON は読まない
+    if (!res.ok) {
+      throw new Error('ログアウトに失敗しました')
+    }
+  },
 }
