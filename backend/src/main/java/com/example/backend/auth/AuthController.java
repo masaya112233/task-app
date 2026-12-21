@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,10 +22,15 @@ public class AuthController {
     
     private final AuthService authService;
     private final AuthCookieService authCookieService;
+    private final RefreshTokenService refreshTokenService;
 
-    public AuthController(AuthService authService, AuthCookieService authCookieService) {
+    public AuthController(
+            AuthService authService,
+            AuthCookieService authCookieService,
+            RefreshTokenService refreshTokenService) {
         this.authService = authService;
         this.authCookieService = authCookieService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @PostMapping("/login")
@@ -39,6 +45,22 @@ public class AuthController {
         // ③ Cookie をヘッダーに付けて、ユーザー情報を JSON で返す
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString(), refreshCookie.toString())
+                .body(LoginResponse.from(user));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(
+            @CookieValue(name = AuthCookieService.REFRESH_TOKEN_COOKIE, required = false) String refreshToken) {
+        // ① 送られてきたリフレッシュトークンを確かめて使い切る（だめなら例外 → 401）
+        User user = refreshTokenService.consume(refreshToken);
+
+        // ② 新しいアクセストークンとリフレッシュトークンの Cookie を作る（ログインと同じ）
+        ResponseCookie accessCookie = authCookieService.createAccessTokenCookie(user);
+        ResponseCookie refreshCookie = authCookieService.createRefreshTokenCookie(user);
+
+        // ③ Cookie を2つともヘッダーに付けて、ユーザー情報を JSON で返す
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, accessCookie.toString(), refreshCookie.toString())
                 .body(LoginResponse.from(user));
     }
 
