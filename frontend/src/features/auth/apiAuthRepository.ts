@@ -1,6 +1,7 @@
 import { getErrorMessage } from '../api/getErrorMessage'
 import { apiFetch } from '../api/apiFetch'
 import type { AuthRepository, User } from './authRepository'
+import { withCsrf } from '../api/csrf'
 
 // サーバーから返ってきた値が User の形になっているか確かめる
 function isUser(value: unknown): value is User {
@@ -21,11 +22,14 @@ export const apiAuthRepository: AuthRepository = {
   async login(email, password) {
     let res: Response
     try {
-      res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
+      res = await fetch(
+        '/api/auth/login',
+        await withCsrf({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        }),
+      )
     } catch {
       // サーバーにつながらないなど、通信そのものが失敗したとき
       throw new Error('サーバーに接続できませんでした')
@@ -71,7 +75,7 @@ export const apiAuthRepository: AuthRepository = {
     let res: Response
     try {
       // ログアウトにトークンの作り直しはいらないので、apiFetch ではなく fetch を使う
-      res = await fetch('/api/auth/logout', { method: 'POST' })
+      res = await fetch('/api/auth/logout', await withCsrf({ method: 'POST' }))
     } catch {
       throw new Error('サーバーに接続できませんでした')
     }

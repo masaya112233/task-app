@@ -1,3 +1,5 @@
+import { withCsrf } from './csrf'
+
 // 実行中の refresh（なければ null）。
 // API が同時にいくつも 401 になっても、refresh を 1 回だけにするために使う
 let refreshing: Promise<boolean> | null = null
@@ -12,7 +14,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 // POST /api/auth/refresh を呼んで、トークンを作り直してもらう。成功したら true
 async function refresh(): Promise<boolean> {
   try {
-    const res = await fetch('/api/auth/refresh', { method: 'POST' })
+    const res = await fetch('/api/auth/refresh', await withCsrf({ method: 'POST' }))
     return res.ok
   } catch {
     // サーバーにつながらないときは、作り直し失敗として扱う
@@ -34,7 +36,7 @@ function refreshOnce(): Promise<boolean> {
 // fetch の代わりに使う関数。
 // 401 が返ってきたら refresh して、成功したら同じリクエストを 1 回だけ送り直す
 export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
-  const res = await fetch(url, init)
+  const res = await fetch(url, await withCsrf(init))
 
   // 401 以外（成功や、ほかのエラー）は、そのまま返す
   if (res.status !== 401) {
@@ -51,5 +53,5 @@ export async function apiFetch(url: string, init?: RequestInit): Promise<Respons
   }
 
   // 作り直せたら、新しい Cookie で同じリクエストをもう一度送る（送り直しは 1 回だけ）
-  return fetch(url, init)
+  return fetch(url, await withCsrf(init))
 }
