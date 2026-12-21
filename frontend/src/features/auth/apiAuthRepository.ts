@@ -1,4 +1,5 @@
 import { getErrorMessage } from '../api/getErrorMessage'
+import { apiFetch } from '../api/apiFetch'
 import type { AuthRepository, User } from './authRepository'
 
 // サーバーから返ってきた値が User の形になっているか確かめる
@@ -46,7 +47,7 @@ export const apiAuthRepository: AuthRepository = {
   async me() {
     let res: Response
     try {
-      res = await fetch('/api/auth/me')
+      res = await apiFetch('/api/auth/me')
     } catch {
       throw new Error('サーバーに接続できませんでした')
     }

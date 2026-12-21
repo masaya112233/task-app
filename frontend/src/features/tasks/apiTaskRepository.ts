@@ -1,4 +1,5 @@
 import { getErrorMessage } from '../api/getErrorMessage'
+import { apiFetch } from '../api/apiFetch'
 import type { Task } from './task'
 import type { TaskRepository } from './taskRepository'
 
@@ -25,7 +26,7 @@ async function requestJson(
 ): Promise<unknown> {
   let res: Response
   try {
-    res = await fetch(url, init)
+    res = await apiFetch(url, init)
   } catch {
     // サーバーにつながらないなど、通信そのものが失敗したとき
     throw new Error('サーバーに接続できませんでした')
