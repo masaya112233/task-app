@@ -8,6 +8,8 @@ export interface TaskRepository {
   list(): Promise<Task[]>
   // タスクを追加する。成功したら追加されたタスク（ID 付き）を返し、失敗したらエラーを投げる
   create(title: string): Promise<Task>
+  // タスクのタイトルと完了状態を更新する。成功したら更新後のタスクを返し、失敗したらエラーを投げる
+  update(task: Task): Promise<Task>
 }
 
 // アプリで実際に使う中身。差し替えるときはここだけを変える

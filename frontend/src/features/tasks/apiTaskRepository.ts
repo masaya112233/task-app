@@ -72,4 +72,20 @@ export const apiTaskRepository: TaskRepository = {
     }
     return data
   },
+
+  async update({ id, title, done }) {
+    const data = await requestJson(
+      `/api/tasks/${id}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, done }),
+      },
+      'タスクの更新に失敗しました',
+    )
+    if (!isTask(data)) {
+      throw new Error('サーバーから予期しない応答がありました')
+    }
+    return data
+  },
 }
