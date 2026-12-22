@@ -3,7 +3,7 @@ import { useAuth } from '../auth/authContext'
 import { Header } from './Header'
 
 // ヘッダー付きの画面の共通の枠。
-// App.tsx でこの枠の中に入れた画面（今はタスク画面だけ）に、ヘッダーが表示される
+// App.tsx でこの枠の中に入れた画面（タスク画面やパスワード変更画面）に、ヘッダーが表示される
 export function HeaderLayout() {
   const { user } = useAuth()
   // RequireAuth の内側なので、ここではいつもログイン中のはず。

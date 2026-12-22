@@ -1,7 +1,8 @@
+import { Link } from 'react-router'
 import { ProfileMenu } from './ProfileMenu'
 
 // 画面上部のヘッダー。
-// 左に見出し「タスク管理アプリ」、右にプロフィール（押すとメニューが開く）の2つだけを置く
+// 左に見出し「タスク管理アプリ」（押すとタスク画面へ戻る）、右にプロフィール（押すとメニューが開く）の2つだけを置く
 // スマホ幅（767px 以下）での変更には max-md:（画面幅 768px 未満のときだけ効く）を付けている
 
 type HeaderProps = {
@@ -17,8 +18,13 @@ export function Header({ email }: HeaderProps) {
       {/* 中身は画面の横幅いっぱいに使い、見出しは左端・プロフィールは右端に置く。
           左右の余白は PC 24px、スマホ 14px */}
       <div className="flex h-14 items-center justify-between gap-3 px-6 max-md:h-[52px] max-md:px-[14px]">
-        {/* 左：見出し。whitespace-nowrap で途中で折り返さないようにする */}
-        <p className="shrink-0 text-lg font-bold whitespace-nowrap max-md:text-base">タスク管理アプリ</p>
+        {/* 左：見出し。タスク画面へのリンク。whitespace-nowrap で途中で折り返さないようにする */}
+        <Link
+          to="/tasks"
+          className="focus-visible:outline-accent shrink-0 rounded-md text-lg font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 max-md:text-base"
+        >
+          タスク管理アプリ
+        </Link>
 
         {/* 右：プロフィールとメニュー */}
         <ProfileMenu email={email} />

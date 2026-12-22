@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { LoginPage } from './features/auth/LoginPage'
 import { HeaderLayout } from './features/components/HeaderLayout'
+import { ChangePasswordPage } from './features/settings/ChangePasswordPage'
 import { TasksPage } from './features/tasks/TasksPage'
 import { RequireAuth } from './features/auth/RequireAuth'
 
@@ -16,6 +17,7 @@ export function App() {
         {/* ヘッダー付きの画面：HeaderLayout の中に入れた画面にだけヘッダーが出る */}
         <Route element={<HeaderLayout />}>
           <Route path="/tasks" element={<TasksPage />} />
+          <Route path="/settings/password" element={<ChangePasswordPage />} />
         </Route>
       </Route>
 

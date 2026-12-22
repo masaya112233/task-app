@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext'
 
 // ヘッダー右側のプロフィール。押すとドロップダウンメニュー（下に開く小さなメニュー）が開く。
@@ -104,6 +105,12 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
           id={menuId}
           className="bg-surface border-line absolute top-full right-0 mt-2 w-44 overflow-hidden rounded-xl border py-1"
         >
+          <li>
+            {/* Link：ページ全体を読み込み直さずに画面を切り替えるリンク。押したらメニューも閉じる */}
+            <Link to="/settings/password" onClick={() => setIsOpen(false)} className={menuItemClass}>
+              パスワードを変更
+            </Link>
+          </li>
           <li>
             <button type="button" onClick={handleItemClick} className={menuItemClass}>
               ユーザーを追加
