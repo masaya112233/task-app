@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Navigate } from 'react-router'
+import { toDisplayMessage } from '../api/toDisplayMessage'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { useAuth } from './authContext'
 
 // ログイン画面。ログインに成功したら、タスク画面へ移動する
@@ -23,9 +25,7 @@ export function LoginPage() {
     try {
       await login(email, password)
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'ログインに失敗しました',
-      )
+      setErrorMessage(toDisplayMessage(error, 'ログインに失敗しました'))
     } finally {
       setIsSubmitting(false)
     }
@@ -43,11 +43,7 @@ export function LoginPage() {
       >
         <h1 className="text-center text-2xl font-bold">ログイン</h1>
 
-        {errorMessage && (
-          <p role="alert" className="text-error rounded border px-3 py-2 text-sm">
-            ⚠ {errorMessage}
-          </p>
-        )}
+        <ErrorMessage message={errorMessage} className="rounded border px-3 py-2 text-sm" />
 
         <div className="flex flex-col gap-1">
           <label htmlFor="email">メールアドレス</label>

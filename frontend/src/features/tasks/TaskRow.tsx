@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { toDisplayMessage } from '../api/toDisplayMessage'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { focusRingClass } from '../components/focusRingClass'
+import { isConvertingJapanese } from '../components/isConvertingJapanese'
 import type { Task } from './task'
-
-const focusRingClass =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 type TaskRowProps = {
   task: Task
@@ -53,7 +54,7 @@ export function TaskRow({ task, onUpdate, onDelete }: TaskRowProps) {
       await sendChange()
       return true
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : fallbackMessage)
+      setErrorMessage(toDisplayMessage(error, fallbackMessage))
       return false
     } finally {
       setIsSubmitting(false)
@@ -123,8 +124,7 @@ export function TaskRow({ task, onUpdate, onDelete }: TaskRowProps) {
 
   // 編集の入力欄で Enter が押されたら保存し、Esc が押されたら取り消す
   const handleTitleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // 日本語の変換を確定する Enter などには反応しない（229 は、Safari で変換中だと見分けるための値）
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    if (isConvertingJapanese(event)) {
       return
     }
     if (event.key === 'Enter') {
@@ -252,11 +252,7 @@ export function TaskRow({ task, onUpdate, onDelete }: TaskRowProps) {
         </div>
       )}
 
-      {errorMessage && (
-        <p role="alert" className="text-error px-4 pb-2 text-[13px]">
-          ⚠ {errorMessage}
-        </p>
-      )}
+      <ErrorMessage message={errorMessage} className="px-4 pb-2 text-[13px]" />
     </li>
   )
 }

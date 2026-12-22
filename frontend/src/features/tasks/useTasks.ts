@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { toDisplayMessage } from '../api/toDisplayMessage'
 import type { Task } from './task'
 import { taskRepository } from './taskRepository'
 
@@ -22,9 +23,7 @@ export function useTasks() {
         }
       } catch (error) {
         if (!isCancelled) {
-          setLoadErrorMessage(
-            error instanceof Error ? error.message : 'タスクの読み込みに失敗しました',
-          )
+          setLoadErrorMessage(toDisplayMessage(error, 'タスクの読み込みに失敗しました'))
         }
       } finally {
         if (!isCancelled) {

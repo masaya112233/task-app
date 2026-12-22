@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import { toDisplayMessage } from '../api/toDisplayMessage'
+import { ErrorMessage } from '../components/ErrorMessage'
+import { focusRingClass } from '../components/focusRingClass'
+import { isConvertingJapanese } from '../components/isConvertingJapanese'
 import type { Task } from './task'
 import { TaskRow } from './TaskRow'
 import { useTasks } from './useTasks'
@@ -29,9 +33,6 @@ function matchesFilter(task: Task, filter: TaskFilter): boolean {
   }
 }
 
-const focusRingClass =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-
 // タスク画面。タスクの一覧を表示し、追加・編集・完了の切り替え・削除・絞り込みができる
 export function TasksPage() {
   const { tasks, isLoading, loadErrorMessage, addTask, updateTask, deleteTask } = useTasks()
@@ -58,7 +59,7 @@ export function TasksPage() {
       // 追加したタスクは未完了で「完了」タブには出ないので、見えるように「すべて」へ切り替える
       setSelectedFilter((currentFilter) => (currentFilter === 'done' ? 'all' : currentFilter))
     } catch (error) {
-      setAddErrorMessage(error instanceof Error ? error.message : 'タスクの追加に失敗しました')
+      setAddErrorMessage(toDisplayMessage(error, 'タスクの追加に失敗しました'))
     } finally {
       setIsAdding(false)
     }
@@ -66,8 +67,7 @@ export function TasksPage() {
 
   // 追加の入力欄で Enter が押されたら、タスクを追加する
   const handleNewTaskKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    // 日本語の変換を確定する Enter などには反応しない（229 は、Safari で変換中だと見分けるための値）
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    if (isConvertingJapanese(event)) {
       return
     }
     if (event.key === 'Enter') {
@@ -110,18 +110,15 @@ export function TasksPage() {
           className="border-line placeholder:text-text-sub block w-full border-b px-4 py-3 text-[15px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         />
 
-        {addErrorMessage && (
-          <p role="alert" className="text-error border-line border-b px-4 py-2 text-[13px]">
-            ⚠ {addErrorMessage}
-          </p>
-        )}
+        <ErrorMessage
+          message={addErrorMessage}
+          className="border-line border-b px-4 py-2 text-[13px]"
+        />
 
         {isLoading ? (
           <p className="text-text-sub px-4 py-3 text-sm">読み込み中…</p>
         ) : loadErrorMessage ? (
-          <p role="alert" className="text-error px-4 py-3 text-sm">
-            ⚠ {loadErrorMessage}
-          </p>
+          <ErrorMessage message={loadErrorMessage} className="px-4 py-3 text-sm" />
         ) : visibleTasks.length === 0 ? (
           <p className="text-text-sub px-4 py-3 text-sm">{emptyMessage}</p>
         ) : (

@@ -1,3 +1,5 @@
+import { focusRingClass } from '../components/focusRingClass'
+
 type FormFieldProps = {
   id: string
   label: string
@@ -20,7 +22,7 @@ export function FormField({ id, label, type, autoComplete, value, onChange }: Fo
         autoComplete={autoComplete}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="border-line focus-visible:outline-accent rounded border px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className={`border-line rounded border px-3 py-2 ${focusRingClass}`}
       />
     </div>
   )

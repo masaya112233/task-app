@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { focusRingClass } from './focusRingClass'
 import { ProfileMenu } from './ProfileMenu'
 
 type HeaderProps = {
@@ -12,7 +13,7 @@ export function Header({ email }: HeaderProps) {
       <div className="flex h-14 items-center justify-between gap-3 px-6 max-md:h-[52px] max-md:px-[14px]">
         <Link
           to="/tasks"
-          className="focus-visible:outline-accent shrink-0 rounded-md text-lg font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 max-md:text-base"
+          className={`shrink-0 rounded-md text-lg font-bold whitespace-nowrap max-md:text-base ${focusRingClass}`}
         >
           タスク管理アプリ
         </Link>

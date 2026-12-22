@@ -1,13 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext'
+import { focusRingClass } from './focusRingClass'
 
 type ProfileMenuProps = {
   email: string
 }
-
-const focusRingClass =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 // ヘッダー右側のプロフィール。押すと、パスワード変更やログアウトのメニューが開く
 export function ProfileMenu({ email }: ProfileMenuProps) {

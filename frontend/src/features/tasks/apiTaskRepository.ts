@@ -1,4 +1,6 @@
+import { createJsonRequest } from '../api/createJsonRequest'
 import { requestJson } from '../api/requestJson'
+import { ensureExpectedData } from '../api/serverResponse'
 import type { Task } from './task'
 import type { TaskRepository } from './taskRepository'
 
@@ -16,6 +18,11 @@ function isTask(value: unknown): value is Task {
   )
 }
 
+// サーバーから返ってきた値が、タスクの一覧の形になっているか確かめる
+function isTaskList(value: unknown): value is Task[] {
+  return Array.isArray(value) && value.every(isTask)
+}
+
 // TaskRepository の中身。サーバーの API と通信する
 export const apiTaskRepository: TaskRepository = {
   async fetchTasks() {
@@ -24,42 +31,25 @@ export const apiTaskRepository: TaskRepository = {
       { method: 'GET' },
       'タスクの読み込みに失敗しました',
     )
-    if (!Array.isArray(data) || !data.every(isTask)) {
-      throw new Error('サーバーから予期しない応答がありました')
-    }
-    return data
+    return ensureExpectedData(data, isTaskList)
   },
 
   async createTask(title) {
     const data = await requestJson(
       '/api/tasks',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title }),
-      },
+      createJsonRequest('POST', { title }),
       'タスクの追加に失敗しました',
     )
-    if (!isTask(data)) {
-      throw new Error('サーバーから予期しない応答がありました')
-    }
-    return data
+    return ensureExpectedData(data, isTask)
   },
 
   async updateTask({ id, title, done }) {
     const data = await requestJson(
       `/api/tasks/${id}`,
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, done }),
-      },
+      createJsonRequest('PUT', { title, done }),
       'タスクの更新に失敗しました',
     )
-    if (!isTask(data)) {
-      throw new Error('サーバーから予期しない応答がありました')
-    }
-    return data
+    return ensureExpectedData(data, isTask)
   },
 
   async deleteTask(id) {

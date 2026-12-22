@@ -1,5 +1,5 @@
 import { fetchWithTokenRefresh } from './fetchWithTokenRefresh'
-import { getErrorMessage } from './getErrorMessage'
+import { readJson, receiveResponse } from './serverResponse'
 
 // サーバーと通信し、返ってきた JSON を返す（中身がなければ null）。
 // 失敗したら、画面に出せるメッセージを入れた Error を投げる
@@ -8,16 +8,6 @@ export async function requestJson(
   init: RequestInit,
   fallbackMessage: string,
 ): Promise<unknown> {
-  let response: Response
-  try {
-    response = await fetchWithTokenRefresh(url, init)
-  } catch {
-    throw new Error('サーバーに接続できませんでした')
-  }
-
-  const data: unknown = await response.json().catch(() => null)
-  if (!response.ok) {
-    throw new Error(getErrorMessage(data) ?? fallbackMessage)
-  }
-  return data
+  const response = await receiveResponse(() => fetchWithTokenRefresh(url, init))
+  return readJson(response, fallbackMessage)
 }

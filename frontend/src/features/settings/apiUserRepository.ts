@@ -1,3 +1,4 @@
+import { createJsonRequest } from '../api/createJsonRequest'
 import { requestJson } from '../api/requestJson'
 import type { UserRepository } from './userRepository'
 
@@ -6,11 +7,7 @@ export const apiUserRepository: UserRepository = {
   async createUser(email, password) {
     await requestJson(
       '/api/users',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      },
+      createJsonRequest('POST', { email, password }),
       'ユーザーの登録に失敗しました',
     )
   },
@@ -18,11 +15,7 @@ export const apiUserRepository: UserRepository = {
   async changePassword(currentPassword, newPassword) {
     await requestJson(
       '/api/users/me/password',
-      {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      },
+      createJsonRequest('PUT', { currentPassword, newPassword }),
       'パスワードの変更に失敗しました',
     )
   },

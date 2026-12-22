@@ -1,6 +1,7 @@
+import { createJsonRequest } from '../api/createJsonRequest'
 import { addCsrfHeader } from '../api/csrf'
 import { fetchWithTokenRefresh } from '../api/fetchWithTokenRefresh'
-import { getErrorMessage } from '../api/getErrorMessage'
+import { ensureExpectedData, readJson, receiveResponse } from '../api/serverResponse'
 import type { AuthRepository, User } from './authRepository'
 
 // サーバーから返ってきた値が、ユーザーの形になっているか確かめる
@@ -21,62 +22,27 @@ function isUser(value: unknown): value is User {
 // ログインとログアウトではトークンの作り直しがいらないので、fetch をそのまま使う
 export const apiAuthRepository: AuthRepository = {
   async login(email, password) {
-    let response: Response
-    try {
-      response = await fetch(
-        '/api/auth/login',
-        await addCsrfHeader({
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        }),
-      )
-    } catch {
-      throw new Error('サーバーに接続できませんでした')
-    }
-
-    const data: unknown = await response.json().catch(() => null)
-
-    if (!response.ok) {
-      throw new Error(getErrorMessage(data) ?? 'ログインに失敗しました')
-    }
-    if (!isUser(data)) {
-      throw new Error('サーバーから予期しない応答がありました')
-    }
-    return data
+    const response = await receiveResponse(async () =>
+      fetch('/api/auth/login', await addCsrfHeader(createJsonRequest('POST', { email, password }))),
+    )
+    const data = await readJson(response, 'ログインに失敗しました')
+    return ensureExpectedData(data, isUser)
   },
 
   async fetchCurrentUser() {
-    let response: Response
-    try {
-      response = await fetchWithTokenRefresh('/api/auth/me')
-    } catch {
-      throw new Error('サーバーに接続できませんでした')
-    }
-
+    const response = await receiveResponse(() => fetchWithTokenRefresh('/api/auth/me'))
     // 401 はエラーではなく「ログインしていない」という答えなので、例外にしない
     if (response.status === 401) {
       return null
     }
-
-    const data: unknown = await response.json().catch(() => null)
-    if (!response.ok) {
-      throw new Error(getErrorMessage(data) ?? 'ログイン状態の確認に失敗しました')
-    }
-    if (!isUser(data)) {
-      throw new Error('サーバーから予期しない応答がありました')
-    }
-    return data
+    const data = await readJson(response, 'ログイン状態の確認に失敗しました')
+    return ensureExpectedData(data, isUser)
   },
 
   async logout() {
-    let response: Response
-    try {
-      response = await fetch('/api/auth/logout', await addCsrfHeader({ method: 'POST' }))
-    } catch {
-      throw new Error('サーバーに接続できませんでした')
-    }
-
+    const response = await receiveResponse(async () =>
+      fetch('/api/auth/logout', await addCsrfHeader({ method: 'POST' })),
+    )
     if (!response.ok) {
       throw new Error('ログアウトに失敗しました')
     }
