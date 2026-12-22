@@ -180,7 +180,6 @@ describe('TaskRow', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('タスクが見つかりません')
       expect(getTitleInput()).toHaveValue('買い物メモ')
 
-      // もう一度保存して成功すると、エラーが消えて編集が終わる
       await user.click(screen.getByRole('button', { name: '保存' }))
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       expect(screen.queryByLabelText('タスク名を編集')).not.toBeInTheDocument()

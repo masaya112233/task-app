@@ -7,7 +7,6 @@ vi.mock('../api/fetchWithTokenRefresh')
 const fetchMock = vi.fn<typeof fetch>()
 const taro = { id: 1, email: 'taro@example.com', role: 'USER' }
 
-// User の形になっていない応答の例
 const invalidUsers: [string, unknown][] = [
   ['null', null],
   ['文字列', 'taro'],

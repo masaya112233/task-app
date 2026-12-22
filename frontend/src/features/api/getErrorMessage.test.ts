@@ -3,13 +3,10 @@ import { getErrorMessage } from './getErrorMessage'
 
 describe('getErrorMessage', () => {
   it('messageが文字列なら、その文字列を返す', () => {
-    // 準備
     const data = { message: 'タスク名を入力してください' }
 
-    // 実行
     const result = getErrorMessage(data)
 
-    // 確認
     expect(result).toBe('タスク名を入力してください')
   })
 

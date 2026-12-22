@@ -6,7 +6,6 @@ vi.mock('../api/requestJson')
 
 const task = { id: 1, title: '買い物', done: false }
 
-// Task の形になっていない応答の例
 const invalidTasks: [string, unknown][] = [
   ['null', null],
   ['文字列', 'タスク'],

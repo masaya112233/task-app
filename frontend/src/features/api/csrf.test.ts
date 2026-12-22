@@ -46,7 +46,6 @@ describe('addCsrfHeader', () => {
     const result = await addCsrfHeader({ method })
 
     expect(getCsrfHeader(result)).toBe('csrf-token')
-    // Cookie にあるので、サーバーには取りに行かない
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
