@@ -8,4 +8,10 @@ public record LoginRequest(
 
         @NotBlank(message = "パスワードを入力してください")
         String password) {
+
+    /** ログにパスワードが出ないように、*** に置き換えて表示する。 */
+    @Override
+    public String toString() {
+        return "LoginRequest[email=" + email + ", password=***]";
+    }
 }

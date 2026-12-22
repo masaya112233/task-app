@@ -45,4 +45,11 @@ public class LoginRequestTest {
         assertThat(validate(new LoginRequest("taro@example.com", password)))
                 .containsExactly("パスワードを入力してください");
     }
+
+    @Test
+    void toStringにパスワードが含まれない() {
+        assertThat(new LoginRequest("taro@example.com", "password123").toString())
+                .contains("taro@example.com")
+                .doesNotContain("password123");
+    }
 }
