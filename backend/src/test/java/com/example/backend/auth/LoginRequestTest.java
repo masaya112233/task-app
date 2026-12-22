@@ -29,7 +29,6 @@ public class LoginRequestTest {
         assertThat(validate(new LoginRequest("taro@example.com", "password123"))).isEmpty();
     }
 
-    // @NullSource を付けると、null（項目が送られてこなかったとき）でも実行する
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"", "   "})

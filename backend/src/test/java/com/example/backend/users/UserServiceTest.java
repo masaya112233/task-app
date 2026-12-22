@@ -52,7 +52,6 @@ public class UserServiceTest {
 
         UserResponse response = userService.createUser(createRequest);
 
-        // ArgumentCaptor：偽物に渡された値をつかまえて、中身を調べる道具
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).saveAndFlush(captor.capture());
         User saved = captor.getValue();

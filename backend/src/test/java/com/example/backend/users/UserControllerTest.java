@@ -61,8 +61,7 @@ public class UserControllerTest {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
-    // id が 1 で、指定した権限（ADMIN / USER）のユーザーとしてログインした状態の Cookie を作る。
-    // JWT の role を権限に変える処理（SecurityConfig）も、本物を通る
+    // JWT の role を権限に変える処理（SecurityConfig）も確かめるため、jwt() ではなく Cookie を使う
     private Cookie loginCookie(String role) {
         Jwt token = Jwt.withTokenValue("dummy-token")
                 .header("alg", "HS256")

@@ -96,7 +96,6 @@ public class UserFlowTest {
                 {"email": "new@test.example.com", "password": "newuser123", "role": "ADMIN"}
                 """).andExpect(status().isCreated());
 
-        // 余計な項目の role は無視される
         assertThat(userRepository.findByEmail("new@test.example.com").orElseThrow().getRole())
                 .isEqualTo(Role.USER);
     }

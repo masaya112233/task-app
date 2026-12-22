@@ -13,32 +13,26 @@ import jakarta.validation.Validator;
 
 public class CreateUserRequestTest {
 
-    // 入力チェックを実行する道具
     private static final Validator validator =
             Validation.buildDefaultValidatorFactory().getValidator();
 
-    // 入力チェックを行い、エラーメッセージの一覧を返す（問題がなければ空の一覧）
     private List<String> validate(CreateUserRequest request) {
         return validator.validate(request).stream()
                 .map(ConstraintViolation::getMessage)
                 .toList();
     }
-    
+
     @Test
     void パスワードが72バイトなら長さのチェックを通る() {
-        // 準備：半角72文字（72バイト）のパスワードを用意する
         CreateUserRequest request = new CreateUserRequest("taro@example.com", "a".repeat(72));
 
-        // 実行：調べたいメソッドを呼ぶ
         boolean result = request.isPasswordWithinByteLimit();
 
-        // 確認：true になるはず
         assertThat(result).isTrue();
     }
 
     @Test
     void パスワードが72バイトを超えると長さのチェックを通らない() {
-
         CreateUserRequest request = new CreateUserRequest("taro@example.com", "a".repeat(73));
 
         boolean result = request.isPasswordWithinByteLimit();
@@ -48,7 +42,6 @@ public class CreateUserRequestTest {
 
     @Test
     void パスワードが日本語25文字で入力されると72バイトを超えて長さチェックを通らない() {
-
         CreateUserRequest request = new CreateUserRequest("taro@example.com", "あ".repeat(25));
 
         boolean result = request.isPasswordWithinByteLimit();
@@ -58,7 +51,6 @@ public class CreateUserRequestTest {
 
     @Test
     void パスワードがnullであれば長さチェックを通る() {
-
         CreateUserRequest request = new CreateUserRequest("taro@example.com", null);
 
         boolean result = request.isPasswordWithinByteLimit();
@@ -75,7 +67,6 @@ public class CreateUserRequestTest {
         assertThat(messages).isEmpty();
     }
 
-    // 同じテストを、値を変えて2回実行する
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void メールアドレスが空欄ならエラーになる(String email) {
@@ -139,7 +130,6 @@ public class CreateUserRequestTest {
         assertThat(request.toString()).doesNotContain("password123");
     }
 
-    // 項目が送られてこなかったとき（null）
     @Test
     void メールアドレスとパスワードがnullならエラーになる() {
         assertThat(validate(new CreateUserRequest(null, null)))

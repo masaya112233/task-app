@@ -41,11 +41,9 @@ public class AuthFlowTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // SQL を直接実行する道具
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    // JPA が覚えている内容を DB に送ったり（flush）、忘れさせたり（clear）する道具
     @Autowired
     private EntityManager entityManager;
 
@@ -106,13 +104,10 @@ public class AuthFlowTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
 
-        // 新しいアクセストークンで API を呼べる
         mockMvc.perform(get("/api/auth/me").cookie(response.getCookie("access_token")))
                 .andExpect(status().isOk());
-        // 古いリフレッシュトークンは一度使ったので、もう使えない
         mockMvc.perform(post("/api/auth/refresh").with(csrf()).cookie(oldToken))
                 .andExpect(status().isUnauthorized());
-        // 新しいリフレッシュトークンは使える
         mockMvc.perform(post("/api/auth/refresh").with(csrf()).cookie(response.getCookie("refresh_token")))
                 .andExpect(status().isOk());
     }
@@ -121,7 +116,6 @@ public class AuthFlowTest {
     void 期限切れのリフレッシュトークンでは更新できない() throws Exception {
         Cookie refreshToken = login().getCookie("refresh_token");
         entityManager.flush();
-        // 期限を過去の日時に書き換える
         jdbcTemplate.update(
                 "UPDATE refresh_tokens SET expires_at = expires_at - INTERVAL '8' DAY WHERE user_id = ?",
                 taro.getId());

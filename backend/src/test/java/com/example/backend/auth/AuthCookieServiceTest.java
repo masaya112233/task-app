@@ -32,7 +32,6 @@ public class AuthCookieServiceTest {
         return new AuthCookieService(jwtService, refreshTokenService, secure);
     }
 
-    // どの Cookie にも共通で必要な、安全のための設定を確かめる
     private void assertSafe(ResponseCookie cookie) {
         assertThat(cookie.isHttpOnly()).isTrue();
         assertThat(cookie.getSameSite()).isEqualTo("Lax");

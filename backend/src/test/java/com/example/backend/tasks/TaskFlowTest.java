@@ -27,15 +27,15 @@ import com.example.backend.users.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 
-@SpringBootTest        // アプリ全体を起動する（DB にもつながる）
-@AutoConfigureMockMvc  // MockMvc を使えるようにする
-@Transactional         // テストが終わるたびに、DB の変更を取り消す
+// 本物の DB を使い、ログインからタスクの操作までの流れを確かめる（終わると DB の変更は取り消される）
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
 public class TaskFlowTest {
-    
+
     @Autowired
     private MockMvc mockMvc;
 
-    // すべて本物
     @Autowired
     private UserRepository userRepository;
 
@@ -45,18 +45,15 @@ public class TaskFlowTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    // SQL を直接実行する道具
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    // JPA が覚えている内容を DB に送ったり（flush）、忘れさせたり（clear）する道具
     @Autowired
     private EntityManager entityManager;
 
     private User taro;
     private User hanako;
 
-    // 各テストの前に毎回実行される
     @BeforeEach
     void ユーザーを2人用意する() {
         String hash = passwordEncoder.encode("password123");
@@ -64,7 +61,6 @@ public class TaskFlowTest {
         hanako = userRepository.save(new User("hanako@test.example.com", hash, Role.USER));
     }
 
-    // 本物のログイン API を呼び、受け取った Cookie を返す
     private Cookie login(String email) throws Exception {
         return mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
@@ -118,7 +114,6 @@ public class TaskFlowTest {
     void 他の人のタスクは編集できない() throws Exception {
         Task task = taskRepository.save(new Task(taro, "太郎のタスク"));
 
-        // 花子でログインして、太郎のタスクを書き換えようとする
         mockMvc.perform(put("/api/tasks/" + task.getId())
                         .cookie(login("hanako@test.example.com"))
                         .with(csrf())
@@ -128,7 +123,6 @@ public class TaskFlowTest {
                                 """))
                 .andExpect(status().isNotFound());
 
-        // 太郎のタスクは元のまま
         assertThat(task.getTitle()).isEqualTo("太郎のタスク");
         assertThat(task.isDone()).isFalse();
     }
@@ -169,7 +163,7 @@ public class TaskFlowTest {
                                 """))
                 .andExpect(status().isOk());
 
-        // JPA が覚えている内容を DB に送ってから忘れさせ、DB から読み直す
+        // JPA が覚えている値ではなく、DB に保存された値を確かめるため、読み直す
         entityManager.flush();
         entityManager.clear();
         Task saved = taskRepository.findById(task.getId()).orElseThrow();

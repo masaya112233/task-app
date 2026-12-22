@@ -37,9 +37,7 @@ import com.example.backend.auth.SecurityConfig;
 
 import jakarta.servlet.http.Cookie;
 
-// TaskController とその周りだけを起動する（DB は使わない）
 @WebMvcTest(TaskController.class)
-// 本物のセキュリティ設定を読み込む
 @Import({
     SecurityConfig.class,
     CookieBearerTokenResolver.class,
@@ -47,8 +45,7 @@ import jakarta.servlet.http.Cookie;
     JsonAccessDeniedHandler.class
 })
 public class TaskControllerTest {
-    
-    // リクエストを送る道具
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -71,7 +68,6 @@ public class TaskControllerTest {
         when(taskService.findMyTasks(1L)).thenReturn(List.of(new TaskResponse(10L, "買い物", false)));
 
         mockMvc.perform(get("/api/tasks")
-                        // id が 1 のユーザーでログインした状態にする
                         .with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10))
@@ -104,13 +100,11 @@ public class TaskControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("タスク名を入力してください"));
 
-        // 入力チェックで止まり、Service までは進んでいないこと
         verify(taskService, never()).createTask(any(), any());
     }
 
     @Test
     void 編集するタスクが見つからなければ404になる() throws Exception {
-        // 準備：ユーザー1がタスク10を編集しようとしたら、「見つからない」例外を投げる
         when(taskService.updateTask(eq(1L), eq(10L), any())).thenThrow(new TaskNotFoundException());
 
         mockMvc.perform(put("/api/tasks/10")
@@ -129,83 +123,9 @@ public class TaskControllerTest {
                         .with(jwt().jwt(token -> token.subject("1"))))
                 .andExpect(status().isNoContent());
 
-        // ログイン中のユーザーの id と、URL のタスクの id が Service に渡されたこと
         verify(taskService).deleteTask(1L, 10L);
     }
 
-    // ここから CSRF のテスト。
-    // jwt() を使うと CSRF のチェックが省かれるので、本番と同じように Cookie でログインした状態を作る
-    private Cookie loginCookie() {
-        Jwt token = Jwt.withTokenValue("dummy-token")
-                .header("alg", "HS256")
-                .subject("1")
-                .claim("role", "USER")
-                .build();
-        when(jwtDecoder.decode("dummy-token")).thenReturn(token);
-        return new Cookie("access_token", "dummy-token");
-    }
-
-    @Test
-    void ログイン中でもCSRFトークンがなければ403になる() throws Exception {
-        mockMvc.perform(post("/api/tasks")
-                        .cookie(loginCookie())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"title": "買い物"}
-                                """))
-                .andExpect(status().isForbidden());
-
-        verify(taskService, never()).createTask(any(), any());
-    }
-
-    @Test
-    void ログイン中でもCSRFトークンが間違っていれば403になる() throws Exception {
-        mockMvc.perform(post("/api/tasks")
-                        .cookie(loginCookie())
-                        .with(csrf().useInvalidToken())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"title": "買い物"}
-                                """))
-                .andExpect(status().isForbidden());
-
-        verify(taskService, never()).createTask(any(), any());
-    }
-
-    @Test
-    void ログイン中でCSRFトークンが正しければ作成できる() throws Exception {
-        when(taskService.createTask(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
-
-        mockMvc.perform(post("/api/tasks")
-                        .cookie(loginCookie())
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"title": "買い物"}
-                                """))
-                .andExpect(status().isCreated());
-    }
-
-    // 編集と削除でも、CSRF トークンがなければ止まること
-    @Test
-    void ログイン中でもCSRFトークンがなければ編集と削除は403になる() throws Exception {
-        Cookie cookie = loginCookie();
-
-        mockMvc.perform(put("/api/tasks/10")
-                        .cookie(cookie)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"title": "買い物", "done": true}
-                                """))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(delete("/api/tasks/10").cookie(cookie))
-                .andExpect(status().isForbidden());
-
-        verify(taskService, never()).updateTask(any(), any(), any());
-        verify(taskService, never()).deleteTask(any(), any());
-    }
-
-    // ここから、残りの API の形式のテスト
     @Test
     void ログインしていなければ作成と編集と削除は401になる() throws Exception {
         mockMvc.perform(post("/api/tasks")
@@ -271,7 +191,6 @@ public class TaskControllerTest {
 
     @Test
     void 削除するタスクが見つからなければ404になる() throws Exception {
-        // delete は値を返さないので、when(...) ではなく doThrow(...).when(偽物) の順に書く
         doThrow(new TaskNotFoundException()).when(taskService).deleteTask(1L, 10L);
 
         mockMvc.perform(delete("/api/tasks/10")
@@ -299,5 +218,76 @@ public class TaskControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(taskService);
+    }
+
+    // ---- CSRF ----
+    // jwt() を使うと CSRF のチェックが省かれるので、本番と同じように Cookie でログインした状態を作る
+    private Cookie loginCookie() {
+        Jwt token = Jwt.withTokenValue("dummy-token")
+                .header("alg", "HS256")
+                .subject("1")
+                .claim("role", "USER")
+                .build();
+        when(jwtDecoder.decode("dummy-token")).thenReturn(token);
+        return new Cookie("access_token", "dummy-token");
+    }
+
+    @Test
+    void ログイン中でもCSRFトークンがなければ403になる() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .cookie(loginCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).createTask(any(), any());
+    }
+
+    @Test
+    void ログイン中でもCSRFトークンが間違っていれば403になる() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .cookie(loginCookie())
+                        .with(csrf().useInvalidToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).createTask(any(), any());
+    }
+
+    @Test
+    void ログイン中でCSRFトークンが正しければ作成できる() throws Exception {
+        when(taskService.createTask(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
+
+        mockMvc.perform(post("/api/tasks")
+                        .cookie(loginCookie())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void ログイン中でもCSRFトークンがなければ編集と削除は403になる() throws Exception {
+        Cookie cookie = loginCookie();
+
+        mockMvc.perform(put("/api/tasks/10")
+                        .cookie(cookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物", "done": true}
+                                """))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/tasks/10").cookie(cookie))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).updateTask(any(), any(), any());
+        verify(taskService, never()).deleteTask(any(), any());
     }
 }

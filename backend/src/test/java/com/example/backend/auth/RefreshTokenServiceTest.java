@@ -57,7 +57,6 @@ public class RefreshTokenServiceTest {
         verify(refreshTokenRepository).save(captor.capture());
         RefreshToken saved = captor.getValue();
         assertThat(saved.getUser()).isSameAs(user);
-        // 16進数の64文字で、元のトークンとは違う値
         assertThat(saved.getTokenHash()).matches("[0-9a-f]{64}").isNotEqualTo(token);
         // 実行にかかる時間の分だけずれるので、1分以内なら同じとみなす
         assertThat(saved.getExpiresAt())
@@ -93,7 +92,6 @@ public class RefreshTokenServiceTest {
         assertThatThrownBy(() -> refreshTokenService.verifyAndDeleteToken(token))
                 .isInstanceOf(UnauthenticatedException.class);
 
-        // DB には一度も触らない
         verifyNoInteractions(refreshTokenRepository);
     }
 
