@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.example.backend.auth.InvalidCredentialsException;
 import com.example.backend.auth.UnauthenticatedException;
+import com.example.backend.tasks.TaskNotFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -42,6 +43,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UnauthenticatedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorResponse handleUnauthenticated(UnauthenticatedException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
+
+    // タスクが見つからない → 404 Not Found
+    @ExceptionHandler(TaskNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ErrorResponse handleTaskNotFound(TaskNotFoundException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 }

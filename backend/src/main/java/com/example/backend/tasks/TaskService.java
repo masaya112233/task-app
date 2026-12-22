@@ -39,4 +39,17 @@ public class TaskService {
 
         return TaskResponse.from(saved);
     }
+
+    @Transactional
+    public TaskResponse update(Long userId, Long taskId, UpdateTaskRequest request) {
+
+        Task task = taskRepository.findByIdAndUserId(taskId, userId)
+                .orElseThrow(TaskNotFoundException::new);
+
+        // @Transactional の中で値を変えると、終わるときに JPA が自動で UPDATE 文を実行する（save は不要）
+        task.setTitle(request.title().trim());
+        task.setDone(request.done());
+
+        return TaskResponse.from(task);
+    }
 }
