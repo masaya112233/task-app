@@ -190,7 +190,7 @@ public class TaskFlowTest {
         Task middle = taskRepository.save(new Task(taro, "真ん中"));
         entityManager.flush();
         // 作成日時は自動で入るので、SQL で書き換えて差をつける（保存した順とは違う順番にする）
-        String sql = "UPDATE tasks SET created_at = SYSTIMESTAMP - NUMTODSINTERVAL(?, 'HOUR') WHERE id = ?";
+        String sql = "UPDATE tasks SET created_at = CURRENT_TIMESTAMP - ? * INTERVAL '1' HOUR WHERE id = ?";
         jdbcTemplate.update(sql, 3, oldest.getId());
         jdbcTemplate.update(sql, 1, newest.getId());
         jdbcTemplate.update(sql, 2, middle.getId());
