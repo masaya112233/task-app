@@ -4,6 +4,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;                              
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;              
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,5 +51,13 @@ public class TaskController {
             @Valid @RequestBody UpdateTaskRequest request) {
         Long userId = Long.valueOf(jwt.getSubject());
         return taskService.update(userId, id, request);
+    }
+
+    // 削除に成功したら、返す中身がないので 204 No Content を返す
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTask(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        taskService.delete(userId, id);
     }
 }

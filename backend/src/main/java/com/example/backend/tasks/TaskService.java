@@ -52,4 +52,14 @@ public class TaskService {
 
         return TaskResponse.from(task);
     }
+
+    @Transactional
+    public void delete(Long userId, Long taskId) {
+
+        // 自分のタスクだけを探す。なければ（他の人のタスクも含む）404 にする
+        Task task = taskRepository.findByIdAndUserId(taskId, userId)
+                .orElseThrow(TaskNotFoundException::new);
+
+        taskRepository.delete(task);
+    }
 }
