@@ -53,7 +53,7 @@ public class AuthCookieServiceTest {
 
     @Test
     void リフレッシュトークンのCookieを作れる() {
-        when(refreshTokenService.create(user)).thenReturn("refresh-value");
+        when(refreshTokenService.createToken(user)).thenReturn("refresh-value");
         when(refreshTokenService.getRefreshTokenTtl()).thenReturn(Duration.ofDays(7));
 
         ResponseCookie cookie = createService(false).createRefreshTokenCookie(user);
@@ -68,8 +68,8 @@ public class AuthCookieServiceTest {
     // 名前と path が作ったときと同じでないと、ブラウザは Cookie を消してくれない
     @Test
     void 削除用のCookieは名前とpathが同じで期限が0秒になる() {
-        ResponseCookie access = createService(false).deleteAccessTokenCookie();
-        ResponseCookie refresh = createService(false).deleteRefreshTokenCookie();
+        ResponseCookie access = createService(false).createExpiredAccessTokenCookie();
+        ResponseCookie refresh = createService(false).createExpiredRefreshTokenCookie();
 
         assertThat(access.getName()).isEqualTo("access_token");
         assertThat(access.getPath()).isEqualTo("/api");
@@ -87,13 +87,13 @@ public class AuthCookieServiceTest {
     void Secureは設定のとおりになる(boolean secure) {
         when(jwtService.createAccessToken(user)).thenReturn("jwt-value");
         when(jwtService.getAccessTokenTtl()).thenReturn(Duration.ofMinutes(15));
-        when(refreshTokenService.create(user)).thenReturn("refresh-value");
+        when(refreshTokenService.createToken(user)).thenReturn("refresh-value");
         when(refreshTokenService.getRefreshTokenTtl()).thenReturn(Duration.ofDays(7));
         AuthCookieService service = createService(secure);
 
         assertThat(service.createAccessTokenCookie(user).isSecure()).isEqualTo(secure);
         assertThat(service.createRefreshTokenCookie(user).isSecure()).isEqualTo(secure);
-        assertThat(service.deleteAccessTokenCookie().isSecure()).isEqualTo(secure);
-        assertThat(service.deleteRefreshTokenCookie().isSecure()).isEqualTo(secure);
+        assertThat(service.createExpiredAccessTokenCookie().isSecure()).isEqualTo(secure);
+        assertThat(service.createExpiredRefreshTokenCookie().isSecure()).isEqualTo(secure);
     }
 }

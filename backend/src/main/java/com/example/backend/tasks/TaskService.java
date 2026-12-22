@@ -29,19 +29,19 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskResponse create(Long userId, CreateTaskRequest request) {
+    public TaskResponse createTask(Long userId, CreateTaskRequest request) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(UnauthenticatedException::new);
 
         Task task = new Task(user, request.title().trim());
-        Task saved = taskRepository.save(task);
+        Task savedTask = taskRepository.save(task);
 
-        return TaskResponse.from(saved);
+        return TaskResponse.from(savedTask);
     }
 
     @Transactional
-    public TaskResponse update(Long userId, Long taskId, UpdateTaskRequest request) {
+    public TaskResponse updateTask(Long userId, Long taskId, UpdateTaskRequest request) {
 
         Task task = taskRepository.findByIdAndUserId(taskId, userId)
                 .orElseThrow(TaskNotFoundException::new);
@@ -54,7 +54,7 @@ public class TaskService {
     }
 
     @Transactional
-    public void delete(Long userId, Long taskId) {
+    public void deleteTask(Long userId, Long taskId) {
 
         // 自分のタスクだけを探す。なければ（他の人のタスクも含む）404 にする
         Task task = taskRepository.findByIdAndUserId(taskId, userId)

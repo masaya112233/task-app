@@ -33,7 +33,7 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse createUser(@Valid @RequestBody CreateUserRequest request) {
-        return userService.create(request);
+        return userService.createUser(request);
     }
 
     // 自分のパスワードを変更する（me は「ログイン中の自分」という意味）

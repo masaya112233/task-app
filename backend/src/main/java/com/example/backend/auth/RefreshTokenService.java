@@ -35,13 +35,13 @@ public class RefreshTokenService {
     }
 
     // 新しいリフレッシュトークンを作って DB に保存し、元の文字列を返す（これを Cookie に入れる）
-    public String create(User user) {
-        String token = generateToken();
+    public String createToken(User user) {
+        String token = generateRandomToken();
 
         // DB には元の文字列ではなくハッシュ値を保存する
         RefreshToken refreshToken = new RefreshToken(
                 user,
-                hash(token),
+                hashToken(token),
                 LocalDateTime.now().plus(refreshTokenTtl));
         refreshTokenRepository.save(refreshToken);
 
@@ -51,14 +51,14 @@ public class RefreshTokenService {
     // 受け取ったリフレッシュトークンを確かめて使い切り（DB から消す）、持ち主のユーザーを返す
     // 見つからない・期限切れなら例外（→ 401）
     @Transactional
-    public User consume(String token) {
+    public User verifyAndDeleteToken(String token) {
         // Cookie が送られてこなかった
         if (token == null || token.isBlank()) {
             throw new UnauthenticatedException();
         }
 
         // DB にはハッシュ値で保存しているので、ハッシュ値にしてから探す
-        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hash(token))
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenHash(hashToken(token))
                 .orElseThrow(UnauthenticatedException::new);
 
         // 期限切れなら失敗
@@ -77,42 +77,42 @@ public class RefreshTokenService {
         return refreshTokenTtl;
     }
 
-    // ランダムな文字列を作る（Cookie に入れても問題ない文字だけを使う）
-    private String generateToken() {
-        byte[] bytes = new byte[TOKEN_BYTES];
-        secureRandom.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    // SHA-256 のハッシュ値を16進数の文字列（64文字）にする
-    private String hash(String token) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hashed = digest.digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hashed);
-        } catch (NoSuchAlgorithmException e) {
-            // SHA-256 はどの Java にも必ずあるので、ここに来ることはない
-            throw new IllegalStateException("SHA-256 が使えません", e);
-        }
-    }
-
     // 受け取ったリフレッシュトークンを取り消す（DB から消す）。ログアウトで使う。
     // トークンがない・見つからないときは何もしない（ログアウトは何度押しても成功にするため）
     @Transactional
-    public void revoke(String token) {
+    public void deleteToken(String token) {
         // Cookie が送られてこなかった（もうログアウト済みなど）
         if (token == null || token.isBlank()) {
             return;
         }
 
         // 見つかったときだけ消す
-        refreshTokenRepository.findByTokenHash(hash(token))
+        refreshTokenRepository.findByTokenHash(hashToken(token))
                 .ifPresent(refreshTokenRepository::delete);
     }
 
     // そのユーザーのリフレッシュトークンを全部取り消す。パスワード変更で使う
     @Transactional
-    public void revokeAll(User user) {
+    public void deleteAllTokens(User user) {
         refreshTokenRepository.deleteByUser(user);
+    }
+
+    // ランダムな文字列を作る（Cookie に入れても問題ない文字だけを使う）
+    private String generateRandomToken() {
+        byte[] bytes = new byte[TOKEN_BYTES];
+        secureRandom.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    // SHA-256 のハッシュ値を16進数の文字列（64文字）にする
+    private String hashToken(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashBytes);
+        } catch (NoSuchAlgorithmException e) {
+            // SHA-256 はどの Java にも必ずあるので、ここに来ることはない
+            throw new IllegalStateException("SHA-256 が使えません", e);
+        }
     }
 }

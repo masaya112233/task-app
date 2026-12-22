@@ -50,7 +50,7 @@ public class UserServiceTest {
         when(passwordEncoder.encode("password123")).thenReturn("ハッシュ値");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UserResponse response = userService.create(createRequest);
+        UserResponse response = userService.createUser(createRequest);
 
         // ArgumentCaptor：偽物に渡された値をつかまえて、中身を調べる道具
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
@@ -68,7 +68,7 @@ public class UserServiceTest {
     void メールアドレスが登録済みなら登録できない() {
         when(userRepository.existsByEmail("taro@example.com")).thenReturn(true);
 
-        assertThatThrownBy(() -> userService.create(createRequest))
+        assertThatThrownBy(() -> userService.createUser(createRequest))
                 .isInstanceOf(EmailAlreadyExistsException.class);
 
         verify(userRepository, never()).saveAndFlush(any());
@@ -81,7 +81,7 @@ public class UserServiceTest {
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("UNIQUE 制約違反"));
 
-        assertThatThrownBy(() -> userService.create(createRequest))
+        assertThatThrownBy(() -> userService.createUser(createRequest))
                 .isInstanceOf(EmailAlreadyExistsException.class);
     }
 
@@ -98,7 +98,7 @@ public class UserServiceTest {
 
         assertThat(result).isSameAs(user);
         assertThat(user.getPasswordHash()).isEqualTo("新しいハッシュ値");
-        verify(refreshTokenService).revokeAll(user);
+        verify(refreshTokenService).deleteAllTokens(user);
     }
 
     @Test
@@ -111,7 +111,7 @@ public class UserServiceTest {
                 .isInstanceOf(IncorrectPasswordException.class);
 
         assertThat(user.getPasswordHash()).isEqualTo("古いハッシュ値");
-        verify(refreshTokenService, never()).revokeAll(any());
+        verify(refreshTokenService, never()).deleteAllTokens(any());
     }
 
     @Test
@@ -121,6 +121,6 @@ public class UserServiceTest {
         assertThatThrownBy(() -> userService.changePassword(1L, changeRequest))
                 .isInstanceOf(UnauthenticatedException.class);
 
-        verify(refreshTokenService, never()).revokeAll(any());
+        verify(refreshTokenService, never()).deleteAllTokens(any());
     }
 }

@@ -40,28 +40,28 @@ public class AuthController {
         User user = authService.login(request);
 
         // ② JWT を入れた Cookie を作る
-        ResponseCookie cookie = authCookieService.createAccessTokenCookie(user);
-        ResponseCookie refreshCookie = authCookieService.createRefreshTokenCookie(user);
+        ResponseCookie accessTokenCookie = authCookieService.createAccessTokenCookie(user);
+        ResponseCookie refreshTokenCookie = authCookieService.createRefreshTokenCookie(user);
 
         // ③ Cookie をヘッダーに付けて、ユーザー情報を JSON で返す
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString(), refreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString(), refreshTokenCookie.toString())
                 .body(LoginResponse.from(user));
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<LoginResponse> refresh(
+    public ResponseEntity<LoginResponse> refreshTokens(
             @CookieValue(name = AuthCookieService.REFRESH_TOKEN_COOKIE, required = false) String refreshToken) {
         // ① 送られてきたリフレッシュトークンを確かめて使い切る（だめなら例外 → 401）
-        User user = refreshTokenService.consume(refreshToken);
+        User user = refreshTokenService.verifyAndDeleteToken(refreshToken);
 
         // ② 新しいアクセストークンとリフレッシュトークンの Cookie を作る（ログインと同じ）
-        ResponseCookie accessCookie = authCookieService.createAccessTokenCookie(user);
-        ResponseCookie refreshCookie = authCookieService.createRefreshTokenCookie(user);
+        ResponseCookie accessTokenCookie = authCookieService.createAccessTokenCookie(user);
+        ResponseCookie refreshTokenCookie = authCookieService.createRefreshTokenCookie(user);
 
         // ③ Cookie を2つともヘッダーに付けて、ユーザー情報を JSON で返す
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString(), refreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString(), refreshTokenCookie.toString())
                 .body(LoginResponse.from(user));
     }
 
@@ -69,18 +69,18 @@ public class AuthController {
     public ResponseEntity<Void> logout(
             @CookieValue(name = AuthCookieService.REFRESH_TOKEN_COOKIE, required = false) String refreshToken) {
         // ① この端末のリフレッシュトークンを DB から消す（なければ何もしない）
-        refreshTokenService.revoke(refreshToken);
+        refreshTokenService.deleteToken(refreshToken);
 
         // ② Cookie を2つとも消す指示を付けて、204 No Content（成功・返す中身なし）を返す
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE,
-                        authCookieService.deleteAccessTokenCookie().toString(),
-                        authCookieService.deleteRefreshTokenCookie().toString())
+                        authCookieService.createExpiredAccessTokenCookie().toString(),
+                        authCookieService.createExpiredRefreshTokenCookie().toString())
                 .build();
     }
 
     @GetMapping("/me")
-    public LoginResponse me(@AuthenticationPrincipal Jwt jwt) {
+    public LoginResponse getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
         // 検証済みの JWT の sub（ユーザーの id）を取り出す
         Long userId = Long.valueOf(jwt.getSubject());
 
@@ -90,7 +90,7 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
-    public ResponseEntity<Void> csrf(CsrfToken csrfToken) {
+    public ResponseEntity<Void> issueCsrfToken(CsrfToken csrfToken) {
         // トークンの値を取り出すと、Spring Security が XSRF-TOKEN Cookie をレスポンスに付けてくれる
         // （フロントはこの Cookie を読んで、POST などのときにヘッダーに入れる）
         csrfToken.getToken();

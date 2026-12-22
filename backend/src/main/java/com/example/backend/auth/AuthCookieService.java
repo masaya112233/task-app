@@ -46,7 +46,7 @@ public class AuthCookieService {
 
     // リフレッシュトークンを作って DB に保存し、それを入れた Cookie を返す
     public ResponseCookie createRefreshTokenCookie(User user) {
-        String token = refreshTokenService.create(user);
+        String token = refreshTokenService.createToken(user);
 
         return ResponseCookie.from(REFRESH_TOKEN_COOKIE, token)
                 .httpOnly(true)
@@ -58,18 +58,18 @@ public class AuthCookieService {
     }
 
     // access_token の Cookie を消すための Cookie を返す（ログアウトで使う）
-    public ResponseCookie deleteAccessTokenCookie() {
-        return deleteCookie(ACCESS_TOKEN_COOKIE, ACCESS_TOKEN_PATH);
+    public ResponseCookie createExpiredAccessTokenCookie() {
+        return createExpiredCookie(ACCESS_TOKEN_COOKIE, ACCESS_TOKEN_PATH);
     }
 
     // refresh_token の Cookie を消すための Cookie を返す（ログアウトで使う）
-    public ResponseCookie deleteRefreshTokenCookie() {
-        return deleteCookie(REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_PATH);
+    public ResponseCookie createExpiredRefreshTokenCookie() {
+        return createExpiredCookie(REFRESH_TOKEN_COOKIE, REFRESH_TOKEN_PATH);
     }
 
     // 中身を空にし、有効期限を 0 秒にした Cookie を作る。
     // ブラウザは、名前と path が同じ Cookie を受け取ると、それを消してくれる
-    private ResponseCookie deleteCookie(String name, String path) {
+    private ResponseCookie createExpiredCookie(String name, String path) {
         return ResponseCookie.from(name, "")
                 .httpOnly(true)
                 .secure(secure)

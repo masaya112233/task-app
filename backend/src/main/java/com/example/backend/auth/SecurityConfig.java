@@ -27,7 +27,7 @@ public class SecurityConfig {
                 // サーバーが XSRF-TOKEN Cookie（JavaScript から読める）でトークンを渡し、
                 // フロントは POST などのときに同じ値を X-XSRF-TOKEN ヘッダーに入れて送る。合わなければ 403
                 .csrf(csrf -> csrf.spa()
-                        .withObjectPostProcessor(requireCsrfEvenWithJwt()))
+                        .withObjectPostProcessor(alwaysRequireCsrfToken()))
                 // JWT 方式なので、サーバー側のセッション（JSESSIONID）は作らない
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -67,7 +67,7 @@ public class SecurityConfig {
     // Spring Security は、JWT を読み取れたリクエストの CSRF チェックを自動で省く（JWT をヘッダーで送る前提のため）。
     // このアプリは、ブラウザが自動で送る Cookie に JWT を入れているので、省かずに必ずチェックするよう設定し直す。
     // （GET など、データを変えないリクエストはもともと対象外）
-    private static ObjectPostProcessor<CsrfFilter> requireCsrfEvenWithJwt() {
+    private static ObjectPostProcessor<CsrfFilter> alwaysRequireCsrfToken() {
         return new ObjectPostProcessor<>() {
             @Override
             public <O extends CsrfFilter> O postProcess(O filter) {

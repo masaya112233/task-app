@@ -40,7 +40,7 @@ public class TaskController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateTaskRequest request) {
         Long userId = Long.valueOf(jwt.getSubject());
-        return taskService.create(userId, request);
+        return taskService.createTask(userId, request);
     }
 
     // {id} の部分（例：/api/tasks/5 の 5）を @PathVariable で受け取る
@@ -50,7 +50,7 @@ public class TaskController {
             @PathVariable Long id,
             @Valid @RequestBody UpdateTaskRequest request) {
         Long userId = Long.valueOf(jwt.getSubject());
-        return taskService.update(userId, id, request);
+        return taskService.updateTask(userId, id, request);
     }
 
     // 削除に成功したら、返す中身がないので 204 No Content を返す
@@ -58,6 +58,6 @@ public class TaskController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTask(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         Long userId = Long.valueOf(jwt.getSubject());
-        taskService.delete(userId, id);
+        taskService.deleteTask(userId, id);
     }
 }

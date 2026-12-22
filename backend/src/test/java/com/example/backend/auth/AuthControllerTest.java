@@ -130,7 +130,7 @@ public class AuthControllerTest {
     @Test
     void 更新するとユーザー情報と新しいCookieが返る() throws Exception {
         User user = createUser();
-        when(refreshTokenService.consume("old-refresh")).thenReturn(user);
+        when(refreshTokenService.verifyAndDeleteToken("old-refresh")).thenReturn(user);
         prepareCookies(user);
 
         mockMvc.perform(post("/api/auth/refresh").with(csrf())
@@ -143,7 +143,7 @@ public class AuthControllerTest {
 
     @Test
     void 更新用のCookieがなければ401になる() throws Exception {
-        when(refreshTokenService.consume(null)).thenThrow(new UnauthenticatedException());
+        when(refreshTokenService.verifyAndDeleteToken(null)).thenThrow(new UnauthenticatedException());
 
         mockMvc.perform(post("/api/auth/refresh").with(csrf()))
                 .andExpect(status().isUnauthorized())
@@ -155,9 +155,9 @@ public class AuthControllerTest {
 
     @Test
     void ログアウトするとトークンを取り消しCookieを消す() throws Exception {
-        when(authCookieService.deleteAccessTokenCookie())
+        when(authCookieService.createExpiredAccessTokenCookie())
                 .thenReturn(ResponseCookie.from("access_token", "").maxAge(0).build());
-        when(authCookieService.deleteRefreshTokenCookie())
+        when(authCookieService.createExpiredRefreshTokenCookie())
                 .thenReturn(ResponseCookie.from("refresh_token", "").maxAge(0).build());
 
         mockMvc.perform(post("/api/auth/logout").with(csrf())
@@ -166,14 +166,14 @@ public class AuthControllerTest {
                 .andExpect(cookie().maxAge("access_token", 0))
                 .andExpect(cookie().maxAge("refresh_token", 0));
 
-        verify(refreshTokenService).revoke("old-refresh");
+        verify(refreshTokenService).deleteToken("old-refresh");
     }
 
     @Test
     void ログインしていなくてもログアウトは204になる() throws Exception {
-        when(authCookieService.deleteAccessTokenCookie())
+        when(authCookieService.createExpiredAccessTokenCookie())
                 .thenReturn(ResponseCookie.from("access_token", "").maxAge(0).build());
-        when(authCookieService.deleteRefreshTokenCookie())
+        when(authCookieService.createExpiredRefreshTokenCookie())
                 .thenReturn(ResponseCookie.from("refresh_token", "").maxAge(0).build());
 
         mockMvc.perform(post("/api/auth/logout").with(csrf()))

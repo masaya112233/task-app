@@ -51,7 +51,7 @@ public class RefreshTokenServiceTest {
 
     @Test
     void 作成するとDBには元の値ではなくハッシュ値と7日後の期限が保存される() {
-        String token = refreshTokenService.create(user);
+        String token = refreshTokenService.createToken(user);
 
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(captor.capture());
@@ -66,8 +66,8 @@ public class RefreshTokenServiceTest {
 
     @Test
     void 作成したトークンはCookieに使える文字だけで毎回違う値になる() {
-        String first = refreshTokenService.create(user);
-        String second = refreshTokenService.create(user);
+        String first = refreshTokenService.createToken(user);
+        String second = refreshTokenService.createToken(user);
 
         // 32バイトを Base64（URL 用）にすると43文字になる
         assertThat(first).matches("[A-Za-z0-9_-]{43}");
@@ -81,7 +81,7 @@ public class RefreshTokenServiceTest {
         RefreshToken saved = new RefreshToken(user, TOKEN_HASH, LocalDateTime.now().plusDays(1));
         when(refreshTokenRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(saved));
 
-        assertThat(refreshTokenService.consume(TOKEN)).isSameAs(user);
+        assertThat(refreshTokenService.verifyAndDeleteToken(TOKEN)).isSameAs(user);
 
         verify(refreshTokenRepository).delete(saved);
     }
@@ -90,7 +90,7 @@ public class RefreshTokenServiceTest {
     @NullSource
     @ValueSource(strings = {"", "   "})
     void トークンが送られてこなければ例外になる(String token) {
-        assertThatThrownBy(() -> refreshTokenService.consume(token))
+        assertThatThrownBy(() -> refreshTokenService.verifyAndDeleteToken(token))
                 .isInstanceOf(UnauthenticatedException.class);
 
         // DB には一度も触らない
@@ -101,7 +101,7 @@ public class RefreshTokenServiceTest {
     void トークンがDBになければ例外になる() {
         when(refreshTokenRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> refreshTokenService.consume(TOKEN))
+        assertThatThrownBy(() -> refreshTokenService.verifyAndDeleteToken(TOKEN))
                 .isInstanceOf(UnauthenticatedException.class);
     }
 
@@ -110,7 +110,7 @@ public class RefreshTokenServiceTest {
         RefreshToken expired = new RefreshToken(user, TOKEN_HASH, LocalDateTime.now().minusSeconds(1));
         when(refreshTokenRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(expired));
 
-        assertThatThrownBy(() -> refreshTokenService.consume(TOKEN))
+        assertThatThrownBy(() -> refreshTokenService.verifyAndDeleteToken(TOKEN))
                 .isInstanceOf(UnauthenticatedException.class);
     }
 
@@ -121,7 +121,7 @@ public class RefreshTokenServiceTest {
         RefreshToken saved = new RefreshToken(user, TOKEN_HASH, LocalDateTime.now().plusDays(1));
         when(refreshTokenRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(saved));
 
-        refreshTokenService.revoke(TOKEN);
+        refreshTokenService.deleteToken(TOKEN);
 
         verify(refreshTokenRepository).delete(saved);
     }
@@ -130,7 +130,7 @@ public class RefreshTokenServiceTest {
     @NullSource
     @ValueSource(strings = {"", "   "})
     void トークンがなくても取り消しは例外にならない(String token) {
-        refreshTokenService.revoke(token);
+        refreshTokenService.deleteToken(token);
 
         verifyNoInteractions(refreshTokenRepository);
     }
@@ -139,14 +139,14 @@ public class RefreshTokenServiceTest {
     void 取り消すトークンがDBになくても例外にならない() {
         when(refreshTokenRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.empty());
 
-        refreshTokenService.revoke(TOKEN);
+        refreshTokenService.deleteToken(TOKEN);
 
         verify(refreshTokenRepository, never()).delete(any());
     }
 
     @Test
     void ユーザーのトークンを全部取り消せる() {
-        refreshTokenService.revokeAll(user);
+        refreshTokenService.deleteAllTokens(user);
 
         verify(refreshTokenRepository).deleteByUser(user);
     }

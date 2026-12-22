@@ -85,7 +85,7 @@ public class UserControllerTest {
 
     @Test
     void 管理者ならユーザーを登録でき201になる() throws Exception {
-        when(userService.create(new CreateUserRequest("taro@example.com", "password123")))
+        when(userService.createUser(new CreateUserRequest("taro@example.com", "password123")))
                 .thenReturn(new UserResponse(5L, "taro@example.com", Role.USER));
 
         mockMvc.perform(createRequest(CREATE_BODY).cookie(loginCookie("ADMIN")).with(csrf()))
@@ -103,7 +103,7 @@ public class UserControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("この操作を行う権限がありません"));
 
-        verify(userService, never()).create(any());
+        verify(userService, never()).createUser(any());
     }
 
     @Test
@@ -112,7 +112,7 @@ public class UserControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("ログインしていません"));
 
-        verify(userService, never()).create(any());
+        verify(userService, never()).createUser(any());
     }
 
     @Test
@@ -121,7 +121,7 @@ public class UserControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("リクエストを確認できませんでした。画面を再読み込みしてください"));
 
-        verify(userService, never()).create(any());
+        verify(userService, never()).createUser(any());
     }
 
     @Test
@@ -132,12 +132,12 @@ public class UserControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("メールアドレスの形式が正しくありません"));
 
-        verify(userService, never()).create(any());
+        verify(userService, never()).createUser(any());
     }
 
     @Test
     void 登録済みのメールアドレスなら409になる() throws Exception {
-        when(userService.create(any())).thenThrow(new EmailAlreadyExistsException());
+        when(userService.createUser(any())).thenThrow(new EmailAlreadyExistsException());
 
         mockMvc.perform(createRequest(CREATE_BODY).cookie(loginCookie("ADMIN")).with(csrf()))
                 .andExpect(status().isConflict())

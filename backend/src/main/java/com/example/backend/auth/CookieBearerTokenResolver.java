@@ -12,7 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Component
 public class CookieBearerTokenResolver implements BearerTokenResolver{
 
-    private static final Set<String> SKIP_URIS = Set.of(
+    private static final Set<String> URIS_WITHOUT_JWT = Set.of(
             "/api/auth/login",
             "/api/auth/refresh",
             "/api/auth/logout",
@@ -21,7 +21,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver{
     @Override
     public String resolve(HttpServletRequest request) {
         // ログイン・トークン作り直し・ログアウトの API では JWT を読まない
-        if (SKIP_URIS.contains(request.getRequestURI())) {
+        if (URIS_WITHOUT_JWT.contains(request.getRequestURI())) {
             return null;
         }
 

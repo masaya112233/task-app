@@ -81,7 +81,7 @@ public class TaskControllerTest {
 
     @Test
     void タスクを作成すると201になる() throws Exception {
-        when(taskService.create(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
+        when(taskService.createTask(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
 
         mockMvc.perform(post("/api/tasks")
                         .with(jwt().jwt(token -> token.subject("1")))
@@ -105,13 +105,13 @@ public class TaskControllerTest {
                 .andExpect(jsonPath("$.message").value("タスク名を入力してください"));
 
         // 入力チェックで止まり、Service までは進んでいないこと
-        verify(taskService, never()).create(any(), any());
+        verify(taskService, never()).createTask(any(), any());
     }
 
     @Test
     void 編集するタスクが見つからなければ404になる() throws Exception {
         // 準備：ユーザー1がタスク10を編集しようとしたら、「見つからない」例外を投げる
-        when(taskService.update(eq(1L), eq(10L), any())).thenThrow(new TaskNotFoundException());
+        when(taskService.updateTask(eq(1L), eq(10L), any())).thenThrow(new TaskNotFoundException());
 
         mockMvc.perform(put("/api/tasks/10")
                         .with(jwt().jwt(token -> token.subject("1")))
@@ -130,7 +130,7 @@ public class TaskControllerTest {
                 .andExpect(status().isNoContent());
 
         // ログイン中のユーザーの id と、URL のタスクの id が Service に渡されたこと
-        verify(taskService).delete(1L, 10L);
+        verify(taskService).deleteTask(1L, 10L);
     }
 
     // ここから CSRF のテスト。
@@ -155,7 +155,7 @@ public class TaskControllerTest {
                                 """))
                 .andExpect(status().isForbidden());
 
-        verify(taskService, never()).create(any(), any());
+        verify(taskService, never()).createTask(any(), any());
     }
 
     @Test
@@ -169,12 +169,12 @@ public class TaskControllerTest {
                                 """))
                 .andExpect(status().isForbidden());
 
-        verify(taskService, never()).create(any(), any());
+        verify(taskService, never()).createTask(any(), any());
     }
 
     @Test
     void ログイン中でCSRFトークンが正しければ作成できる() throws Exception {
-        when(taskService.create(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
+        when(taskService.createTask(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
 
         mockMvc.perform(post("/api/tasks")
                         .cookie(loginCookie())
@@ -201,8 +201,8 @@ public class TaskControllerTest {
         mockMvc.perform(delete("/api/tasks/10").cookie(cookie))
                 .andExpect(status().isForbidden());
 
-        verify(taskService, never()).update(any(), any(), any());
-        verify(taskService, never()).delete(any(), any());
+        verify(taskService, never()).updateTask(any(), any(), any());
+        verify(taskService, never()).deleteTask(any(), any());
     }
 
     // ここから、残りの API の形式のテスト
@@ -240,7 +240,7 @@ public class TaskControllerTest {
 
     @Test
     void 編集すると200になり編集後のタスクが返る() throws Exception {
-        when(taskService.update(1L, 10L, new UpdateTaskRequest("掃除", true)))
+        when(taskService.updateTask(1L, 10L, new UpdateTaskRequest("掃除", true)))
                 .thenReturn(new TaskResponse(10L, "掃除", true));
 
         mockMvc.perform(put("/api/tasks/10")
@@ -266,13 +266,13 @@ public class TaskControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("完了状態を指定してください"));
 
-        verify(taskService, never()).update(any(), any(), any());
+        verify(taskService, never()).updateTask(any(), any(), any());
     }
 
     @Test
     void 削除するタスクが見つからなければ404になる() throws Exception {
         // delete は値を返さないので、when(...) ではなく doThrow(...).when(偽物) の順に書く
-        doThrow(new TaskNotFoundException()).when(taskService).delete(1L, 10L);
+        doThrow(new TaskNotFoundException()).when(taskService).deleteTask(1L, 10L);
 
         mockMvc.perform(delete("/api/tasks/10")
                         .with(jwt().jwt(token -> token.subject("1"))))

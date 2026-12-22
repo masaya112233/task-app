@@ -25,7 +25,7 @@ public class UserService {
     }
 
     @Transactional
-    public UserResponse create(CreateUserRequest request) {
+    public UserResponse createUser(CreateUserRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
             throw new EmailAlreadyExistsException();
@@ -58,7 +58,7 @@ public class UserService {
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
 
         // リフレッシュトークンを全部消して、他の端末がログインを続けられないようにする
-        refreshTokenService.revokeAll(user);
+        refreshTokenService.deleteAllTokens(user);
 
         return user;
     }

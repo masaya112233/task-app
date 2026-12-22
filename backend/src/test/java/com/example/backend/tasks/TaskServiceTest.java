@@ -45,7 +45,7 @@ public class TaskServiceTest {
         when(taskRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(task));
 
         // 実行
-        TaskResponse response = taskService.update(1L, 10L, new UpdateTaskRequest("新しいタイトル", true));
+        TaskResponse response = taskService.updateTask(1L, 10L, new UpdateTaskRequest("新しいタイトル", true));
 
         // 確認
         assertThat(response.title()).isEqualTo("新しいタイトル");
@@ -59,7 +59,7 @@ public class TaskServiceTest {
         UpdateTaskRequest request = new UpdateTaskRequest("新しいタイトル", true);
 
         // 実行と確認：例外が投げられること
-        assertThatThrownBy(() -> taskService.update(1L, 10L, request))
+        assertThatThrownBy(() -> taskService.updateTask(1L, 10L, request))
                 .isInstanceOf(TaskNotFoundException.class);
     }
 
@@ -70,7 +70,7 @@ public class TaskServiceTest {
         when(taskRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(task));
 
         // 実行：本物の Service を呼ぶ
-        taskService.delete(1L, 10L);
+        taskService.deleteTask(1L, 10L);
 
         // 確認：偽物の Repository の delete が、このタスクで1回呼ばれたこと
         verify(taskRepository).delete(task);
@@ -82,7 +82,7 @@ public class TaskServiceTest {
         when(taskRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.empty());
 
         // 実行と確認：例外が投げられること
-        assertThatThrownBy(() -> taskService.delete(1L, 10L))
+        assertThatThrownBy(() -> taskService.deleteTask(1L, 10L))
                 .isInstanceOf(TaskNotFoundException.class);
 
         // 確認：削除が一度も呼ばれていないこと
@@ -107,7 +107,7 @@ public class TaskServiceTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        TaskResponse response = taskService.create(1L, new CreateTaskRequest("  買い物  "));
+        TaskResponse response = taskService.createTask(1L, new CreateTaskRequest("  買い物  "));
 
         assertThat(response.title()).isEqualTo("買い物");
         assertThat(response.done()).isFalse();
@@ -120,7 +120,7 @@ public class TaskServiceTest {
         CreateTaskRequest request = new CreateTaskRequest("買い物");
 
         // 実行と確認：例外が投げられること
-        assertThatThrownBy(() -> taskService.create(1L, request))
+        assertThatThrownBy(() -> taskService.createTask(1L, request))
                 .isInstanceOf(UnauthenticatedException.class);
 
         // 確認：保存が一度も呼ばれていないこと
@@ -140,7 +140,7 @@ public class TaskServiceTest {
         task.setDone(true);
         when(taskRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(task));
 
-        taskService.update(1L, 10L, new UpdateTaskRequest("  新しいタイトル  ", false));
+        taskService.updateTask(1L, 10L, new UpdateTaskRequest("  新しいタイトル  ", false));
 
         assertThat(task.getTitle()).isEqualTo("新しいタイトル");
         assertThat(task.isDone()).isFalse();

@@ -19,7 +19,7 @@ public class GlobalExceptionHandler {
     
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorResponse handleValidation(MethodArgumentNotValidException ex) {
+    public ErrorResponse handleValidationError(MethodArgumentNotValidException ex) {
         // 引っかかった項目のうち、最初の1つのメッセージを返す
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
@@ -30,7 +30,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ErrorResponse handleNotReadable(HttpMessageNotReadableException ex) {
+    public ErrorResponse handleInvalidJson(HttpMessageNotReadableException ex) {
         return new ErrorResponse("リクエストの形式が正しくありません");
     }
 
