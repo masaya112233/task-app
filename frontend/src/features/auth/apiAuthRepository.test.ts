@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { apiFetch } from '../api/apiFetch'
+import { fetchWithTokenRefresh } from '../api/fetchWithTokenRefresh'
 import { apiAuthRepository } from './apiAuthRepository'
 
-vi.mock('../api/apiFetch')
+vi.mock('../api/fetchWithTokenRefresh')
 
 const fetchMock = vi.fn<typeof fetch>()
 const taro = { id: 1, email: 'taro@example.com', role: 'USER' }
@@ -67,7 +67,7 @@ describe('apiAuthRepository', () => {
         'メールアドレスまたはパスワードが正しくありません',
       )
       expect(fetchMock).toHaveBeenCalledTimes(1)
-      expect(apiFetch).not.toHaveBeenCalled()
+      expect(fetchWithTokenRefresh).not.toHaveBeenCalled()
     })
 
     it('エラーの応答がJSONでなければ、決まったメッセージで例外を投げる', async () => {
@@ -93,46 +93,46 @@ describe('apiAuthRepository', () => {
     })
   })
 
-  describe('me', () => {
+  describe('fetchCurrentUser', () => {
     it('ログイン中なら、ユーザーを返す', async () => {
-      vi.mocked(apiFetch).mockResolvedValue(Response.json(taro))
+      vi.mocked(fetchWithTokenRefresh).mockResolvedValue(Response.json(taro))
 
-      expect(await apiAuthRepository.me()).toEqual(taro)
-      expect(apiFetch).toHaveBeenCalledWith('/api/auth/me')
+      expect(await apiAuthRepository.fetchCurrentUser()).toEqual(taro)
+      expect(fetchWithTokenRefresh).toHaveBeenCalledWith('/api/auth/me')
     })
 
     it('401なら、例外ではなくnullを返す', async () => {
-      vi.mocked(apiFetch).mockResolvedValue(
+      vi.mocked(fetchWithTokenRefresh).mockResolvedValue(
         Response.json({ message: 'ログインしていません' }, { status: 401 }),
       )
 
-      expect(await apiAuthRepository.me()).toBeNull()
+      expect(await apiAuthRepository.fetchCurrentUser()).toBeNull()
     })
 
     it('401以外のエラーなら、サーバーのメッセージで例外を投げる', async () => {
-      vi.mocked(apiFetch).mockResolvedValue(
+      vi.mocked(fetchWithTokenRefresh).mockResolvedValue(
         Response.json({ message: '調子が悪いようです' }, { status: 500 }),
       )
 
-      await expect(apiAuthRepository.me()).rejects.toThrow('調子が悪いようです')
+      await expect(apiAuthRepository.fetchCurrentUser()).rejects.toThrow('調子が悪いようです')
     })
 
     it('エラーの応答がJSONでなければ、決まったメッセージで例外を投げる', async () => {
-      vi.mocked(apiFetch).mockResolvedValue(new Response('<html>', { status: 500 }))
+      vi.mocked(fetchWithTokenRefresh).mockResolvedValue(new Response('<html>', { status: 500 }))
 
-      await expect(apiAuthRepository.me()).rejects.toThrow('ログイン状態の確認に失敗しました')
+      await expect(apiAuthRepository.fetchCurrentUser()).rejects.toThrow('ログイン状態の確認に失敗しました')
     })
 
     it('サーバーにつながらなければ、接続できないことを伝える例外を投げる', async () => {
-      vi.mocked(apiFetch).mockRejectedValue(new TypeError('Failed to fetch'))
+      vi.mocked(fetchWithTokenRefresh).mockRejectedValue(new TypeError('Failed to fetch'))
 
-      await expect(apiAuthRepository.me()).rejects.toThrow('サーバーに接続できませんでした')
+      await expect(apiAuthRepository.fetchCurrentUser()).rejects.toThrow('サーバーに接続できませんでした')
     })
 
     it('応答の形が違えば、例外を投げる', async () => {
-      vi.mocked(apiFetch).mockResolvedValue(Response.json({}))
+      vi.mocked(fetchWithTokenRefresh).mockResolvedValue(Response.json({}))
 
-      await expect(apiAuthRepository.me()).rejects.toThrow('サーバーから予期しない応答がありました')
+      await expect(apiAuthRepository.fetchCurrentUser()).rejects.toThrow('サーバーから予期しない応答がありました')
     })
   })
 
@@ -146,7 +146,7 @@ describe('apiAuthRepository', () => {
       expect(url).toBe('/api/auth/logout')
       expect(init?.method).toBe('POST')
       expect(new Headers(init?.headers).get('X-XSRF-TOKEN')).toBe('csrf-token')
-      expect(apiFetch).not.toHaveBeenCalled()
+      expect(fetchWithTokenRefresh).not.toHaveBeenCalled()
     })
 
     it('エラーの応答なら、例外を投げる', async () => {

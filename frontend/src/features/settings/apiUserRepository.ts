@@ -1,10 +1,9 @@
 import { requestJson } from '../api/requestJson'
 import type { UserRepository } from './userRepository'
 
-// ユーザー情報の窓口の API 版（/api/users にリクエストを送る）
+// UserRepository の中身。サーバーの API と通信する
 export const apiUserRepository: UserRepository = {
   async createUser(email, password) {
-    // 登録されたユーザーの情報も返ってくるが、画面では使わないので受け取らない
     await requestJson(
       '/api/users',
       {
@@ -17,7 +16,6 @@ export const apiUserRepository: UserRepository = {
   },
 
   async changePassword(currentPassword, newPassword) {
-    // 成功すると 204（返す中身なし）が返るので、返ってきた値は使わない
     await requestJson(
       '/api/users/me/password',
       {

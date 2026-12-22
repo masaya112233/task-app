@@ -3,9 +3,9 @@ import type { SubmitEvent } from 'react'
 import { FormField } from './FormField'
 import { MIN_PASSWORD_LENGTH, userRepository } from './userRepository'
 
-// 送信する前に入力内容を調べる。問題があればメッセージを、なければ null を返す。
-// メールアドレスの形式や重複は、サーバーが調べてメッセージを返す
-function validate(email: string, password: string, confirmPassword: string): string | null {
+// 入力内容を調べ、問題があればエラーメッセージを返す（なければ null）。
+// メールアドレスの形式や重複は、サーバーが調べる
+function validateNewUser(email: string, password: string, confirmPassword: string): string | null {
   if (email.trim() === '') {
     return 'メールアドレスを入力してください'
   }
@@ -21,30 +21,24 @@ function validate(email: string, password: string, confirmPassword: string): str
   return null
 }
 
-// ユーザー登録画面（管理者だけが開ける）。登録されるのは一般ユーザーだけ。
-// 成功しても同じ画面に残るので、続けて次の人を登録できる
+// ユーザー登録画面（管理者だけが開ける）。成功しても同じ画面に残り、続けて次の人を登録できる
 export function CreateUserPage() {
-  // 3つの入力欄の値
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  // 画面に出すエラーメッセージ（エラーがないときは null）
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  // 登録に成功したメールアドレス（成功のメッセージに出す。まだ登録していなければ null）
   const [createdEmail, setCreatedEmail] = useState<string | null>(null)
-  // 通信中かどうか（true の間はボタンを押せなくする）
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
-    // ブラウザ標準の送信（ページの再読み込み）を止める
-    e.preventDefault()
+  // 入力内容を調べてから、ユーザーを登録する
+  const submitNewUser = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
     if (isSubmitting) {
       return
     }
 
-    // 前回のメッセージを消してから調べ直す
     setCreatedEmail(null)
-    const validationError = validate(email, password, confirmPassword)
+    const validationError = validateNewUser(email, password, confirmPassword)
     setErrorMessage(validationError)
     if (validationError !== null) {
       return
@@ -54,7 +48,6 @@ export function CreateUserPage() {
     try {
       await userRepository.createUser(email, password)
       setCreatedEmail(email)
-      // 次の人をすぐ登録できるように、入力欄を空にする
       setEmail('')
       setPassword('')
       setConfirmPassword('')
@@ -67,9 +60,8 @@ export function CreateUserPage() {
 
   return (
     <main className="mx-auto max-w-sm px-5 py-6 max-md:px-[14px] max-md:py-3">
-      {/* noValidate：ブラウザ標準の入力チェックの吹き出しを止めて、メッセージの出し方をこの画面でそろえる */}
       <form
-        onSubmit={handleSubmit}
+        onSubmit={submitNewUser}
         noValidate
         className="border-line flex flex-col gap-4 rounded-xl border p-6 max-md:p-4"
       >
@@ -78,22 +70,18 @@ export function CreateUserPage() {
           登録した人に初期パスワードを伝え、ログイン後に変更してもらってください。
         </p>
 
-        {/* role="alert"：エラーが出たことを、画面読み上げソフトにすぐ伝える */}
         {errorMessage && (
           <p role="alert" className="text-error rounded border px-3 py-2 text-sm">
             ⚠ {errorMessage}
           </p>
         )}
 
-        {/* role="status"：急ぎではないお知らせとして、画面読み上げソフトに伝える。
-            break-all：長いメールアドレスを途中で折り返す */}
         {createdEmail && (
           <p role="status" className="border-line rounded border px-3 py-2 text-sm break-all">
             ✓ {createdEmail} を登録しました
           </p>
         )}
 
-        {/* autoComplete="off"：管理者自身のメールアドレスが自動で入らないようにする */}
         <FormField
           id="new-user-email"
           label="メールアドレス"

@@ -1,73 +1,67 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { setSessionExpiredHandler } from '../api/fetchWithTokenRefresh'
 import { AuthContext } from './authContext'
 import { authRepository } from './authRepository'
 import type { User } from './authRepository'
-import { setUnauthorizedHandler } from '../api/apiFetch'
 
 type AuthProviderProps = {
-  // この中に入れた画面すべてが、useAuth でログイン状態を使える
   children: ReactNode
 }
 
-// ログイン状態を持ち、中の画面に配る部品
+// ログイン状態を管理し、中に入れた画面すべてに渡す
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null)
-  // 最初は「確認中」から始める（確認前に「未ログイン」と判断して /login に飛ばさないため）
+  // 確認が終わる前に「未ログイン」と判断してログイン画面へ移動しないように、true から始める
   const [isLoading, setIsLoading] = useState(true)
 
-  // ログインが切れたら（apiFetch で refresh も失敗したら）、未ログインにする。
-  // user が null になると、RequireAuth がログイン画面へ移動してくれる
+  // 使っている途中でログインが切れたら、未ログインにする
   useEffect(() => {
-    setUnauthorizedHandler(() => setUser(null))
-    // 後片付け：AuthProvider がなくなったら登録を外す
+    setSessionExpiredHandler(() => setUser(null))
     return () => {
-      setUnauthorizedHandler(null)
+      setSessionExpiredHandler(null)
     }
   }, [])
 
-  // アプリの起動時に 1 回だけ、サーバーにログイン中かどうかを聞く
   useEffect(() => {
-    let ignore = false
+    let isCancelled = false
 
-    authRepository
-      .me()
-      .then((current) => {
-        if (!ignore) {
-          setUser(current)
+    // ログイン中のユーザーを読み込む。確認に失敗したら未ログインとして扱う
+    const loadCurrentUser = async () => {
+      try {
+        const currentUser = await authRepository.fetchCurrentUser()
+        if (!isCancelled) {
+          setUser(currentUser)
         }
-      })
-      .catch(() => {
-        // サーバーにつながらないときなどは、未ログインとして扱う
-        // （ログイン画面でログインしようとしたときに、エラーメッセージが出る）
-        if (!ignore) {
+      } catch {
+        if (!isCancelled) {
           setUser(null)
         }
-      })
-      .finally(() => {
-        if (!ignore) {
+      } finally {
+        if (!isCancelled) {
           setIsLoading(false)
         }
-      })
+      }
+    }
 
+    void loadCurrentUser()
     return () => {
-      ignore = true
+      isCancelled = true
     }
   }, [])
 
-  // ログインする。成功したら user に保存する（失敗したらエラーがそのまま呼び出し元へ伝わる）
+  // ログインし、ログインしたユーザーを覚える
   const login = async (email: string, password: string) => {
-    const loggedIn = await authRepository.login(email, password)
-    setUser(loggedIn)
+    const loggedInUser = await authRepository.login(email, password)
+    setUser(loggedInUser)
   }
 
-  // ログアウトする。サーバーへの通知が失敗しても、最後に必ず未ログインにする。
-  // user が null になると、RequireAuth がログイン画面へ移動してくれる
+  // ログアウトする
   const logout = async () => {
     try {
       await authRepository.logout()
     } catch {
-      // サーバーにつながらないときなども、画面上はログアウトさせる
+      // 通信に失敗しても、画面上はログアウトさせる
     }
     setUser(null)
   }

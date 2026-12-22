@@ -1,5 +1,4 @@
-// サーバーから返ってきたエラーの値（{ message: "..." } の形）からメッセージを取り出す（なければ null）。
-// 認証・タスクなど、どの API 版の Repository からも使う
+// サーバーのエラーの応答（{ message: "..." }）からメッセージを取り出す（なければ null）
 export function getErrorMessage(value: unknown): string | null {
   if (
     typeof value === 'object' &&

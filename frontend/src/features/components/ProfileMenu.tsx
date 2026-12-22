@@ -2,107 +2,95 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext'
 
-// ヘッダー右側のプロフィール。押すとドロップダウンメニュー（下に開く小さなメニュー）が開く。
-// メニューの「ユーザーを追加」は管理者にだけ表示する
-
 type ProfileMenuProps = {
-  // プロフィールに表示するメールアドレス
   email: string
 }
 
-// キーボード操作でフォーカスが当たったときに出す輪
-const focusRing =
+const focusRingClass =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
+// ヘッダー右側のプロフィール。押すと、パスワード変更やログアウトのメニューが開く
 export function ProfileMenu({ email }: ProfileMenuProps) {
-  // メニューが開いているかどうか
-  const [isOpen, setIsOpen] = useState(false)
-  // ログイン中のユーザーと、ログアウトする関数（AuthProvider から受け取る）
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { user, logout } = useAuth()
-  // プロフィールとメニューを囲む部分（この外側がクリックされたらメニューを閉じるために使う）
   const containerRef = useRef<HTMLDivElement>(null)
-  // プロフィールのボタン（Esc で閉じたあと、フォーカスをここに戻すために使う）
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  // メニューに付ける ID（ボタンとメニューを結び付けて、読み上げソフトに伝えるため）。
-  // useId：画面の中で重ならない ID を React に作ってもらう
+  const profileButtonRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
 
-  // メニューが開いている間だけ、「メニューの外をクリック」と「Esc キー」を見張る
+  // メニューが開いている間だけ、外側のクリックと Esc キーを見張る
   useEffect(() => {
-    if (!isOpen) {
+    if (!isMenuOpen) {
       return
     }
 
-    // メニューの外側をクリック（タップ）したら閉じる
-    const handlePointerDown = (event: PointerEvent) => {
+    // メニューの外側が押されたら閉じる
+    const closeMenuOnOutsideClick = (event: PointerEvent) => {
       if (
         containerRef.current &&
         event.target instanceof Node &&
         !containerRef.current.contains(event.target)
       ) {
-        setIsOpen(false)
+        setIsMenuOpen(false)
       }
     }
 
-    // Esc キーで閉じて、フォーカスをプロフィールのボタンに戻す
-    const handleKeyDown = (event: KeyboardEvent) => {
+    // Esc キーが押されたら閉じて、フォーカスをプロフィールのボタンに戻す
+    const closeMenuOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsOpen(false)
-        buttonRef.current?.focus()
+        setIsMenuOpen(false)
+        profileButtonRef.current?.focus()
       }
     }
 
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    // 後片付け：メニューが閉じたら見張りをやめる
+    document.addEventListener('pointerdown', closeMenuOnOutsideClick)
+    document.addEventListener('keydown', closeMenuOnEscape)
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('pointerdown', closeMenuOnOutsideClick)
+      document.removeEventListener('keydown', closeMenuOnEscape)
     }
-  }, [isOpen])
+  }, [isMenuOpen])
 
-  // 「ログアウト」を押したとき：メニューを閉じてからログアウトする。
-  // 終わると user が null になり、RequireAuth がログイン画面へ移動してくれる
-  const handleLogout = async () => {
-    setIsOpen(false)
+  // メニューを開く／閉じる
+  const toggleMenu = () => {
+    setIsMenuOpen((isCurrentlyOpen) => !isCurrentlyOpen)
+  }
+
+  // メニューを閉じる
+  const closeMenu = () => {
+    setIsMenuOpen(false)
+  }
+
+  // メニューを閉じて、ログアウトする
+  const closeMenuAndLogout = async () => {
+    closeMenu()
     await logout()
   }
 
   return (
-    // relative：メニューをこの部分の真下に置くための基準にする。
-    // min-w-0：中のメールアドレスを省略表示できるように、縮むことを許可する。スマホでは最大幅を 70% にする
     <div ref={containerRef} className="relative min-w-0 max-md:max-w-[70%]">
-      {/* プロフィール（丸いアバター＋メールアドレス）。押すとメニューを開く／閉じる。
-          aria-expanded：メニューが開いているかどうかを読み上げソフトに伝える
-          aria-controls：このボタンがどのメニューを開くかを伝える */}
       <button
-        ref={buttonRef}
+        ref={profileButtonRef}
         type="button"
-        aria-expanded={isOpen}
+        aria-expanded={isMenuOpen}
         aria-controls={menuId}
-        onClick={() => setIsOpen((open) => !open)}
-        className={`border-line flex w-full min-w-0 items-center gap-2 rounded-full border py-1 pr-3 pl-1 ${focusRing}`}
+        onClick={toggleMenu}
+        className={`border-line flex w-full min-w-0 items-center gap-2 rounded-full border py-1 pr-3 pl-1 ${focusRingClass}`}
       >
         <span className="bg-line text-text-sub flex size-7 shrink-0 items-center justify-center rounded-full">
           <UserIcon />
         </span>
-        {/* truncate：1行に収まらないときは「…」で省略する。title：カーソルを乗せると全文が出る */}
         <span title={email} className="text-text-main truncate text-sm max-md:text-xs">
           {email}
         </span>
       </button>
 
-      {/* メニュー本体（開いているときだけ表示）。
-          absolute＋right-0＋top-full：プロフィールの右端にそろえて、すぐ下に重ねて表示する。
-          影は付けず、枠線で区切る（フラットデザイン） */}
-      {isOpen && (
+      {isMenuOpen && (
         <ul
           id={menuId}
           className="bg-surface border-line absolute top-full right-0 mt-2 w-44 overflow-hidden rounded-xl border py-1"
         >
           <li>
-            {/* Link：ページ全体を読み込み直さずに画面を切り替えるリンク。押したらメニューも閉じる */}
-            <Link to="/settings/password" onClick={() => setIsOpen(false)} className={menuItemClass}>
+            <Link to="/settings/password" onClick={closeMenu} className={menuItemClass}>
               パスワードを変更
             </Link>
           </li>
@@ -110,7 +98,7 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
             <li>
               <Link
                 to="/settings/users/new"
-                onClick={() => setIsOpen(false)}
+                onClick={closeMenu}
                 className={menuItemClass}
               >
                 ユーザーを追加
@@ -118,7 +106,7 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
             </li>
           )}
           <li>
-            <button type="button" onClick={handleLogout} className={menuItemClass}>
+            <button type="button" onClick={closeMenuAndLogout} className={menuItemClass}>
               ログアウト
             </button>
           </li>
@@ -128,11 +116,10 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
   )
 }
 
-// メニューの項目の見た目（カーソルを乗せる・フォーカスが当たると薄いグレーの背景になる）
 const menuItemClass =
   'text-text-main hover:bg-line/50 focus-visible:bg-line/50 block w-full px-4 py-2 text-left text-sm focus-visible:outline-none'
 
-// 人の形のアイコン（アバター）。aria-hidden で読み上げの対象から外す
+// プロフィールのアイコン（人の形）
 function UserIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

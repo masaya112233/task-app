@@ -23,11 +23,11 @@ describe('apiTaskRepository', () => {
     vi.resetAllMocks()
   })
 
-  describe('list', () => {
+  describe('fetchTasks', () => {
     it('タスクの一覧を返す', async () => {
       vi.mocked(requestJson).mockResolvedValue([task])
 
-      expect(await apiTaskRepository.list()).toEqual([task])
+      expect(await apiTaskRepository.fetchTasks()).toEqual([task])
       expect(requestJson).toHaveBeenCalledWith(
         '/api/tasks',
         { method: 'GET' },
@@ -38,27 +38,27 @@ describe('apiTaskRepository', () => {
     it('0件なら、空の一覧を返す', async () => {
       vi.mocked(requestJson).mockResolvedValue([])
 
-      expect(await apiTaskRepository.list()).toEqual([])
+      expect(await apiTaskRepository.fetchTasks()).toEqual([])
     })
 
     it('応答が配列でなければ、例外を投げる', async () => {
       vi.mocked(requestJson).mockResolvedValue(task)
 
-      await expect(apiTaskRepository.list()).rejects.toThrow('サーバーから予期しない応答がありました')
+      await expect(apiTaskRepository.fetchTasks()).rejects.toThrow('サーバーから予期しない応答がありました')
     })
 
     it.each(invalidTasks)('1件でも形が違えば（%s）、例外を投げる', async (_name, invalid) => {
       vi.mocked(requestJson).mockResolvedValue([task, invalid])
 
-      await expect(apiTaskRepository.list()).rejects.toThrow('サーバーから予期しない応答がありました')
+      await expect(apiTaskRepository.fetchTasks()).rejects.toThrow('サーバーから予期しない応答がありました')
     })
   })
 
-  describe('create', () => {
+  describe('createTask', () => {
     it('タイトルを送り、追加されたタスクを返す', async () => {
       vi.mocked(requestJson).mockResolvedValue(task)
 
-      expect(await apiTaskRepository.create('買い物')).toEqual(task)
+      expect(await apiTaskRepository.createTask('買い物')).toEqual(task)
       expect(requestJson).toHaveBeenCalledWith(
         '/api/tasks',
         {
@@ -73,18 +73,18 @@ describe('apiTaskRepository', () => {
     it('応答の形が違えば、例外を投げる', async () => {
       vi.mocked(requestJson).mockResolvedValue(null)
 
-      await expect(apiTaskRepository.create('買い物')).rejects.toThrow(
+      await expect(apiTaskRepository.createTask('買い物')).rejects.toThrow(
         'サーバーから予期しない応答がありました',
       )
     })
   })
 
-  describe('update', () => {
+  describe('updateTask', () => {
     it('idはURLに、タイトルと完了状態は本文に入れて送り、更新後のタスクを返す', async () => {
       const updated = { id: 1, title: '掃除', done: true }
       vi.mocked(requestJson).mockResolvedValue(updated)
 
-      expect(await apiTaskRepository.update(updated)).toEqual(updated)
+      expect(await apiTaskRepository.updateTask(updated)).toEqual(updated)
       expect(requestJson).toHaveBeenCalledWith(
         '/api/tasks/1',
         {
@@ -99,17 +99,17 @@ describe('apiTaskRepository', () => {
     it('応答の形が違えば、例外を投げる', async () => {
       vi.mocked(requestJson).mockResolvedValue({})
 
-      await expect(apiTaskRepository.update(task)).rejects.toThrow(
+      await expect(apiTaskRepository.updateTask(task)).rejects.toThrow(
         'サーバーから予期しない応答がありました',
       )
     })
   })
 
-  describe('remove', () => {
+  describe('deleteTask', () => {
     it('idを指定して削除する', async () => {
       vi.mocked(requestJson).mockResolvedValue(null)
 
-      await apiTaskRepository.remove(1)
+      await apiTaskRepository.deleteTask(1)
 
       expect(requestJson).toHaveBeenCalledWith(
         '/api/tasks/1',
@@ -122,9 +122,9 @@ describe('apiTaskRepository', () => {
   it('通信に失敗したら、その例外がそのまま伝わる', async () => {
     vi.mocked(requestJson).mockRejectedValue(new Error('サーバーに接続できませんでした'))
 
-    await expect(apiTaskRepository.list()).rejects.toThrow('サーバーに接続できませんでした')
-    await expect(apiTaskRepository.create('買い物')).rejects.toThrow('サーバーに接続できませんでした')
-    await expect(apiTaskRepository.update(task)).rejects.toThrow('サーバーに接続できませんでした')
-    await expect(apiTaskRepository.remove(1)).rejects.toThrow('サーバーに接続できませんでした')
+    await expect(apiTaskRepository.fetchTasks()).rejects.toThrow('サーバーに接続できませんでした')
+    await expect(apiTaskRepository.createTask('買い物')).rejects.toThrow('サーバーに接続できませんでした')
+    await expect(apiTaskRepository.updateTask(task)).rejects.toThrow('サーバーに接続できませんでした')
+    await expect(apiTaskRepository.deleteTask(1)).rejects.toThrow('サーバーに接続できませんでした')
   })
 })

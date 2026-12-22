@@ -3,12 +3,11 @@ import type { SubmitEvent } from 'react'
 import { FormField } from './FormField'
 import { MIN_PASSWORD_LENGTH, userRepository } from './userRepository'
 
-// キーボード操作でフォーカスが当たったときに出す輪
-const focusRing =
+const focusRingClass =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
-// 送信する前に入力内容を調べる。問題があればメッセージを、なければ null を返す
-function validate(
+// 入力内容を調べ、問題があればエラーメッセージを返す（なければ null）
+function validatePasswordChange(
   currentPassword: string,
   newPassword: string,
   confirmPassword: string,
@@ -30,27 +29,22 @@ function validate(
 
 // パスワード変更画面。成功しても同じ画面に残り、ログインしたままになる
 export function ChangePasswordPage() {
-  // 3つの入力欄の値
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  // 画面に出すエラーメッセージ（エラーがないときは null）
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  // 変更に成功したかどうか（true の間「変更しました」と表示する）
   const [isChanged, setIsChanged] = useState(false)
-  // 通信中かどうか（true の間はボタンを押せなくする）
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
-    // ブラウザ標準の送信（ページの再読み込み）を止める
-    e.preventDefault()
+  // 入力内容を調べてから、パスワードを変更する
+  const submitPasswordChange = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
     if (isSubmitting) {
       return
     }
 
-    // 前回のメッセージを消してから調べ直す
     setIsChanged(false)
-    const validationError = validate(currentPassword, newPassword, confirmPassword)
+    const validationError = validatePasswordChange(currentPassword, newPassword, confirmPassword)
     setErrorMessage(validationError)
     if (validationError !== null) {
       return
@@ -59,7 +53,6 @@ export function ChangePasswordPage() {
     setIsSubmitting(true)
     try {
       await userRepository.changePassword(currentPassword, newPassword)
-      // 成功したら、パスワードを画面に残さないように入力欄を空にする
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -74,26 +67,23 @@ export function ChangePasswordPage() {
   return (
     <main className="mx-auto max-w-sm px-5 py-6 max-md:px-[14px] max-md:py-3">
       <form
-        onSubmit={handleSubmit}
+        onSubmit={submitPasswordChange}
         className="border-line flex flex-col gap-4 rounded-xl border p-6 max-md:p-4"
       >
         <h1 className="text-[22px] font-bold">パスワードを変更</h1>
 
-        {/* role="alert"：エラーが出たことを、画面読み上げソフトにすぐ伝える */}
         {errorMessage && (
           <p role="alert" className="text-error rounded border px-3 py-2 text-sm">
             ⚠ {errorMessage}
           </p>
         )}
 
-        {/* role="status"：急ぎではないお知らせとして、画面読み上げソフトに伝える */}
         {isChanged && (
           <p role="status" className="border-line rounded border px-3 py-2 text-sm">
             ✓ パスワードを変更しました
           </p>
         )}
 
-        {/* autoComplete：ブラウザのパスワード管理機能に、今のパスワードか新しいパスワードかを伝える */}
         <FormField
           id="current-password"
           label="現在のパスワード"
@@ -122,7 +112,7 @@ export function ChangePasswordPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className={`border-text-main rounded border px-3 py-2 font-bold disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+          className={`border-text-main rounded border px-3 py-2 font-bold disabled:cursor-not-allowed disabled:opacity-50 ${focusRingClass}`}
         >
           {isSubmitting ? '変更中…' : '変更する'}
         </button>

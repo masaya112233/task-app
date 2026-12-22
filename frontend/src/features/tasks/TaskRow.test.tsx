@@ -5,14 +5,14 @@ import type { Task } from './task'
 import { TaskRow } from './TaskRow'
 
 const onUpdate = vi.fn<(task: Task) => Promise<void>>()
-const onRemove = vi.fn<(id: number) => Promise<void>>()
+const onDelete = vi.fn<(id: number) => Promise<void>>()
 
 const activeTask: Task = { id: 1, title: '買い物', done: false }
 
 function renderRow(task: Task = activeTask) {
   render(
     <ul>
-      <TaskRow task={task} onUpdate={onUpdate} onRemove={onRemove} />
+      <TaskRow task={task} onUpdate={onUpdate} onDelete={onDelete} />
     </ul>,
   )
   return userEvent.setup()
@@ -25,7 +25,7 @@ const getTitleInput = () => screen.getByLabelText('タスク名を編集')
 describe('TaskRow', () => {
   beforeEach(() => {
     onUpdate.mockReset().mockResolvedValue()
-    onRemove.mockReset().mockResolvedValue()
+    onDelete.mockReset().mockResolvedValue()
   })
 
   describe('完了の切り替え', () => {
@@ -217,7 +217,7 @@ describe('TaskRow', () => {
 
       expect(screen.getByText('「買い物」を削除しますか？')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '取消' })).toHaveFocus()
-      expect(onRemove).not.toHaveBeenCalled()
+      expect(onDelete).not.toHaveBeenCalled()
     })
 
     it('確認の「削除」を押すと、そのタスクを削除する', async () => {
@@ -226,7 +226,7 @@ describe('TaskRow', () => {
 
       await user.click(screen.getByRole('button', { name: '削除' }))
 
-      expect(onRemove).toHaveBeenCalledExactlyOnceWith(1)
+      expect(onDelete).toHaveBeenCalledExactlyOnceWith(1)
     })
 
     it.each([
@@ -239,7 +239,7 @@ describe('TaskRow', () => {
       // フォーカスは「取消」にあるので、Enter は「取消」を押したことになる
       await user.keyboard(key)
 
-      expect(onRemove).not.toHaveBeenCalled()
+      expect(onDelete).not.toHaveBeenCalled()
       expect(screen.getByRole('checkbox', { name: '買い物' })).toBeInTheDocument()
       expect(getDeleteButton()).toHaveFocus()
     })
@@ -248,7 +248,7 @@ describe('TaskRow', () => {
       ['Error', new Error('タスクが見つかりません'), 'タスクが見つかりません'],
       ['Error以外', '不明なエラー', 'タスクの削除に失敗しました'],
     ])('失敗（%s）したらエラーを表示し、確認の表示を残す', async (_name, error, message) => {
-      onRemove.mockRejectedValue(error)
+      onDelete.mockRejectedValue(error)
       const user = renderRow()
       await user.click(getDeleteButton())
 
@@ -259,14 +259,14 @@ describe('TaskRow', () => {
     })
 
     it('通信中は、二重に削除も取消もできない', async () => {
-      onRemove.mockReturnValue(new Promise(() => {}))
+      onDelete.mockReturnValue(new Promise(() => {}))
       const user = renderRow()
       await user.click(getDeleteButton())
 
       await user.dblClick(screen.getByRole('button', { name: '削除' }))
       fireEvent.keyDown(screen.getByRole('group'), { key: 'Escape' })
 
-      expect(onRemove).toHaveBeenCalledTimes(1)
+      expect(onDelete).toHaveBeenCalledTimes(1)
       expect(screen.getByRole('button', { name: '削除' })).toBeDisabled()
       expect(screen.getByRole('button', { name: '取消' })).toBeDisabled()
     })

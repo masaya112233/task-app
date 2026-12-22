@@ -2,7 +2,7 @@ import { requestJson } from '../api/requestJson'
 import type { Task } from './task'
 import type { TaskRepository } from './taskRepository'
 
-// サーバーから返ってきた値が Task の形になっているか確かめる
+// サーバーから返ってきた値が、タスクの形になっているか確かめる
 function isTask(value: unknown): value is Task {
   return (
     typeof value === 'object' &&
@@ -16,22 +16,21 @@ function isTask(value: unknown): value is Task {
   )
 }
 
-// タスクの窓口の API 版（/api/tasks にリクエストを送る）
+// TaskRepository の中身。サーバーの API と通信する
 export const apiTaskRepository: TaskRepository = {
-  async list() {
+  async fetchTasks() {
     const data = await requestJson(
       '/api/tasks',
       { method: 'GET' },
       'タスクの読み込みに失敗しました',
     )
-    // 配列で、中身が全部 Task の形になっているか確かめる
     if (!Array.isArray(data) || !data.every(isTask)) {
       throw new Error('サーバーから予期しない応答がありました')
     }
     return data
   },
 
-  async create(title) {
+  async createTask(title) {
     const data = await requestJson(
       '/api/tasks',
       {
@@ -47,7 +46,7 @@ export const apiTaskRepository: TaskRepository = {
     return data
   },
 
-  async update({ id, title, done }) {
+  async updateTask({ id, title, done }) {
     const data = await requestJson(
       `/api/tasks/${id}`,
       {
@@ -63,8 +62,7 @@ export const apiTaskRepository: TaskRepository = {
     return data
   },
 
-  async remove(id) {
-    // 成功すると 204（返す中身なし）が返るので、返ってきた値は使わない
+  async deleteTask(id) {
     await requestJson(`/api/tasks/${id}`, { method: 'DELETE' }, 'タスクの削除に失敗しました')
   },
 }

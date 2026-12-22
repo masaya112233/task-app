@@ -1,9 +1,9 @@
+import { addCsrfHeader } from '../api/csrf'
+import { fetchWithTokenRefresh } from '../api/fetchWithTokenRefresh'
 import { getErrorMessage } from '../api/getErrorMessage'
-import { apiFetch } from '../api/apiFetch'
 import type { AuthRepository, User } from './authRepository'
-import { withCsrf } from '../api/csrf'
 
-// サーバーから返ってきた値が User の形になっているか確かめる
+// サーバーから返ってきた値が、ユーザーの形になっているか確かめる
 function isUser(value: unknown): value is User {
   return (
     typeof value === 'object' &&
@@ -17,29 +17,27 @@ function isUser(value: unknown): value is User {
   )
 }
 
-// 認証の窓口の API 版（/api/... にリクエストを送る）
+// AuthRepository の中身。サーバーの API と通信する。
+// ログインとログアウトではトークンの作り直しがいらないので、fetch をそのまま使う
 export const apiAuthRepository: AuthRepository = {
   async login(email, password) {
-    let res: Response
+    let response: Response
     try {
-      res = await fetch(
+      response = await fetch(
         '/api/auth/login',
-        await withCsrf({
+        await addCsrfHeader({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
         }),
       )
     } catch {
-      // サーバーにつながらないなど、通信そのものが失敗したとき
       throw new Error('サーバーに接続できませんでした')
     }
 
-    // 中身が JSON でない場合（サーバーの不具合など）は null として扱う
-    const data: unknown = await res.json().catch(() => null)
+    const data: unknown = await response.json().catch(() => null)
 
-    // res.ok は HTTP ステータスが 200番台（成功）のとき true
-    if (!res.ok) {
+    if (!response.ok) {
       throw new Error(getErrorMessage(data) ?? 'ログインに失敗しました')
     }
     if (!isUser(data)) {
@@ -48,21 +46,21 @@ export const apiAuthRepository: AuthRepository = {
     return data
   },
 
-  async me() {
-    let res: Response
+  async fetchCurrentUser() {
+    let response: Response
     try {
-      res = await apiFetch('/api/auth/me')
+      response = await fetchWithTokenRefresh('/api/auth/me')
     } catch {
       throw new Error('サーバーに接続できませんでした')
     }
 
-    // 401 は「エラー」ではなく「ログインしていない」という普通の答えなので、null を返す
-    if (res.status === 401) {
+    // 401 はエラーではなく「ログインしていない」という答えなので、例外にしない
+    if (response.status === 401) {
       return null
     }
 
-    const data: unknown = await res.json().catch(() => null)
-    if (!res.ok) {
+    const data: unknown = await response.json().catch(() => null)
+    if (!response.ok) {
       throw new Error(getErrorMessage(data) ?? 'ログイン状態の確認に失敗しました')
     }
     if (!isUser(data)) {
@@ -72,16 +70,14 @@ export const apiAuthRepository: AuthRepository = {
   },
 
   async logout() {
-    let res: Response
+    let response: Response
     try {
-      // ログアウトにトークンの作り直しはいらないので、apiFetch ではなく fetch を使う
-      res = await fetch('/api/auth/logout', await withCsrf({ method: 'POST' }))
+      response = await fetch('/api/auth/logout', await addCsrfHeader({ method: 'POST' }))
     } catch {
       throw new Error('サーバーに接続できませんでした')
     }
 
-    // 成功は 204（中身なし）なので、JSON は読まない
-    if (!res.ok) {
+    if (!response.ok) {
       throw new Error('ログアウトに失敗しました')
     }
   },
