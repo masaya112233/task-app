@@ -7,7 +7,6 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-// ユーザー登録のリクエスト。権限（role）は受け取らず、必ず USER で登録する
 public record CreateUserRequest(
     @NotBlank(message = "メールアドレスを入力してください")
     @Email(message = "メールアドレスの形式が正しくありません")
@@ -18,14 +17,17 @@ public record CreateUserRequest(
     @Size(min = 8, message = "パスワードは8文字以上で入力してください")
     String password) {
 
-    // BCrypt は72バイトまでしか扱えない。日本語は1文字が3バイトほどになるので、文字数ではなくバイト数で調べる
+    /**
+     * パスワードが72バイト以内なら true を返す。
+     * BCrypt は72バイトまでしか扱えず、日本語は1文字が3バイトほどになるので、文字数ではなくバイト数で調べる。
+     * null のときのエラーは @NotBlank に任せる。
+     */
     @AssertTrue(message = "パスワードが長すぎます（半角72文字以内で入力してください）")
     public boolean isPasswordWithinByteLimit() {
-        // null のときのメッセージは @NotBlank に任せる
         return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
-    // record が自動で作る toString はパスワードも表示するので、ログに出ないように隠す
+    /** ログにパスワードが出ないように、*** に置き換えて表示する。 */
     @Override
     public String toString() {
         return "CreateUserRequest[email=" + email + ", password=***]";

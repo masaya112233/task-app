@@ -35,12 +35,11 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    // 更新日時（保存・更新するたびに自動で入る）
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    // JPA が DB から読み込むときに使う、引数なしのコンストラクタ
+    /** JPA が DB から読み込むときに使う。 */
     protected User() {
     }
 
@@ -62,7 +61,7 @@ public class User {
         return passwordHash;
     }
 
-    // パスワードを変更する。渡すのは元のパスワードではなく、ハッシュ化した値
+    /** パスワードを変更する。渡すのは元のパスワードではなく、ハッシュ化した値。 */
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
     }

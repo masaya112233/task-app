@@ -10,7 +10,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 
 @Component
-public class CookieBearerTokenResolver implements BearerTokenResolver{
+public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     private static final Set<String> URIS_WITHOUT_JWT = Set.of(
             "/api/auth/login",
@@ -18,15 +18,17 @@ public class CookieBearerTokenResolver implements BearerTokenResolver{
             "/api/auth/logout",
             "/api/auth/csrf");
 
+    /**
+     * リクエストの access_token という Cookie から JWT を取り出す。なければ null を返す。
+     * ログインしていなくても呼べる API では、期限切れの JWT が残っていてもエラーにならないように、読まずに null を返す。
+     */
     @Override
     public String resolve(HttpServletRequest request) {
-        // ログイン・トークン作り直し・ログアウトの API では JWT を読まない
         if (URIS_WITHOUT_JWT.contains(request.getRequestURI())) {
             return null;
         }
 
         Cookie cookie = WebUtils.getCookie(request, AuthCookieService.ACCESS_TOKEN_COOKIE);
-        // Cookie がなければ null（＝トークンなし）を返す
         return cookie != null ? cookie.getValue() : null;
     }
 }

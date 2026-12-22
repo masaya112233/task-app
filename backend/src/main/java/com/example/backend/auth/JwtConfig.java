@@ -18,21 +18,24 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 @Configuration
 public class JwtConfig {
-    
-    // 署名に使う秘密鍵（.env の JWT_SECRET を、Base64 から元のバイトに戻して使う）
+
+    /**
+     * JWT の署名に使う秘密鍵を作る。
+     * .env の JWT_SECRET は Base64 という形式の文字列なので、元のバイトに戻して使う。
+     */
     @Bean
     public SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
         byte[] keyBytes = Base64.getDecoder().decode(secret);
         return new SecretKeySpec(keyBytes, "HmacSHA256");
     }
 
-    // JWT を作る部品
+    /** JWT を作る部品を用意する。 */
     @Bean
     public JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
     }
 
-    // JWT を確かめる部品（署名と有効期限をチェックする）。使うのはステップ5から
+    /** JWT を読み取る部品を用意する。署名と有効期限が正しいかも確かめる。 */
     @Bean
     public JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
         return NimbusJwtDecoder.withSecretKey(jwtSecretKey)

@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-public class AdminInitializer implements ApplicationRunner{
-    
+public class AdminInitializer implements ApplicationRunner {
+
     private static final Logger log = LoggerFactory.getLogger(AdminInitializer.class);
 
     private final UserRepository userRepository;
@@ -30,19 +30,20 @@ public class AdminInitializer implements ApplicationRunner{
         this.adminPassword = adminPassword;
     }
 
+    /**
+     * アプリの起動時に、最初の管理者を作成する。すでにいれば何もしない。
+     * パスワードはハッシュ化して保存し、ログには出さない。
+     */
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        // すでにいれば何もしない（起動のたびに作られないようにする）
         if (userRepository.existsByEmail(adminEmail)) {
             return;
         }
 
-        // パスワードは BCrypt でハッシュ化してから保存する
         User admin = new User(adminEmail, passwordEncoder.encode(adminPassword), Role.ADMIN);
         userRepository.save(admin);
 
-        // パスワードはログに出さない
         log.info("最初の管理者を作成しました: {}", adminEmail);
     }
 }

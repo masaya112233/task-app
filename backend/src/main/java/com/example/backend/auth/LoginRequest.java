@@ -7,5 +7,5 @@ public record LoginRequest(
         String email,
 
         @NotBlank(message = "パスワードを入力してください")
-        String password) { 
+        String password) {
 }

@@ -6,12 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.example.backend.users.User;
 
-// refresh_tokens テーブルを読み書きする
 public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
 
-    // ハッシュ値でトークンを探す（ステップ12のリフレッシュで使う）
+    /** ハッシュ値が一致するトークンを探す。 */
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    // そのユーザーのトークンを全部消す（ステップ14のログアウトなどで使う）
+    /** 指定したユーザーのトークンを全部消す。 */
     void deleteByUser(User user);
 }

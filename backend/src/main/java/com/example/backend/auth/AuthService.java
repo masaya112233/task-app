@@ -17,13 +17,14 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    // メールアドレスとパスワードが正しければ User を返す。間違っていれば例外を投げる
+    /**
+     * メールアドレスとパスワードを確かめ、正しければユーザーを返す。
+     * 登録されているかどうかを知られないように、どちらが間違っていても同じ例外を投げる。
+     */
     public User login(LoginRequest request) {
-        // メールアドレスでユーザーを探す。いなければ失敗
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(InvalidCredentialsException::new);
 
-        // 入力されたパスワードと、DB のハッシュが合うか確かめる。合わなければ失敗
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }
@@ -31,7 +32,7 @@ public class AuthService {
         return user;
     }
 
-    // ログイン中のユーザーを id で取ってくる。いなければ例外（→ 401）
+    /** ログイン中のユーザーを id で探して返す。見つからなければ例外を投げる（401 になる）。 */
     public User getCurrentUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(UnauthenticatedException::new);

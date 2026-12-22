@@ -16,7 +16,6 @@ import com.example.backend.auth.AuthCookieService;
 
 import jakarta.validation.Valid;
 
-// /api/users へのリクエストを受け付けるクラス
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
@@ -29,14 +28,20 @@ public class UserController {
         this.authCookieService = authCookieService;
     }
 
-    // ユーザー登録。管理者だけが呼べる（制限は SecurityConfig に書いている）
+    /**
+     * ユーザーを登録し、201 と登録したユーザーを返す。
+     * 管理者だけが呼べる（制限は SecurityConfig で設定している）。
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse createUser(@Valid @RequestBody CreateUserRequest request) {
         return userService.createUser(request);
     }
 
-    // 自分のパスワードを変更する（me は「ログイン中の自分」という意味）
+    /**
+     * ログイン中のユーザーのパスワードを変更し、204（返す中身なし）を返す。
+     * 変更するとリフレッシュトークンが全部消えるので、操作した端末には新しい Cookie を渡してログインを続けられるようにする。
+     */
     @PutMapping("/me/password")
     public ResponseEntity<Void> changePassword(
             @AuthenticationPrincipal Jwt jwt,
@@ -44,7 +49,6 @@ public class UserController {
         Long userId = Long.valueOf(jwt.getSubject());
         User user = userService.changePassword(userId, request);
 
-        // 古いリフレッシュトークンは全部消えたので、操作した端末には新しい Cookie を渡してログインを続けさせる
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE,
                         authCookieService.createAccessTokenCookie(user).toString(),

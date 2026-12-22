@@ -24,6 +24,11 @@ public class UserService {
         this.refreshTokenService = refreshTokenService;
     }
 
+    /**
+     * ユーザーを登録する。パスワードはハッシュ化して保存し、権限は必ず USER にする。
+     * メールアドレスがすでに使われていれば例外を投げる。
+     * 確認した直後に同じメールアドレスが別のリクエストで登録されることもあるので、すぐに DB へ保存し、DB の重複エラーも同じ例外に変える。
+     */
     @Transactional
     public UserResponse createUser(CreateUserRequest request) {
 
@@ -31,33 +36,32 @@ public class UserService {
             throw new EmailAlreadyExistsException();
         }
 
-        // パスワードはハッシュ化して保存する。権限は必ず USER にする
         User user = new User(request.email(), passwordEncoder.encode(request.password()), Role.USER);
 
         try {
-            // すぐに INSERT して、重複のエラーをここで受け取れるようにする
             return UserResponse.from(userRepository.saveAndFlush(user));
         } catch (DataIntegrityViolationException ex) {
-            // 上の確認の直後に、同じメールアドレスが別のリクエストで登録された場合（DB の UNIQUE 制約で止まる）
             throw new EmailAlreadyExistsException();
         }
     }
 
-    // 自分のパスワードを変更する。Cookie を作り直せるように、変更したユーザーを返す
+    /**
+     * 自分のパスワードを変更し、変更したユーザーを返す。
+     * 席を離れたすきに他の人に変えられないように、現在のパスワードが合っているか確かめる。違えば例外を投げる。
+     * 変更したら、ほかの端末でログインを続けられないように、リフレッシュトークンを全部消す。
+     */
     @Transactional
     public User changePassword(Long userId, ChangePasswordRequest request) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(UnauthenticatedException::new);
 
-        // 現在のパスワードが合っているか確かめる（席を離れたすきに、他の人に変えられるのを防ぐ）
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new IncorrectPasswordException();
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
 
-        // リフレッシュトークンを全部消して、他の端末がログインを続けられないようにする
         refreshTokenService.deleteAllTokens(user);
 
         return user;

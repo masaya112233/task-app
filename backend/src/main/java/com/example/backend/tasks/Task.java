@@ -20,7 +20,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "tasks")
 public class Task {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,7 +32,6 @@ public class Task {
     @Column(name = "title", nullable = false, length = 200)
     private String title;
 
-    // 完了したら true
     @Column(name = "done", nullable = false)
     private boolean done;
 
@@ -44,10 +43,11 @@ public class Task {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    // JPA 用
+    /** JPA が DB から読み込むときに使う。 */
     protected Task() {
     }
 
+    /** 新しいタスクを、未完了の状態で作る。 */
     public Task(User user, String title) {
         this.user = user;
         this.title = title;

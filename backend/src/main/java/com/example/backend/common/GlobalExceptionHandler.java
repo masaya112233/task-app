@@ -16,11 +16,11 @@ import com.example.backend.users.IncorrectPasswordException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    
+
+    /** 入力チェックに引っかかったときに 400 を返す。メッセージは、最初に見つかった1つだけにする。 */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleValidationError(MethodArgumentNotValidException ex) {
-        // 引っかかった項目のうち、最初の1つのメッセージを返す
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
                 .map(FieldError::getDefaultMessage)
@@ -28,42 +28,45 @@ public class GlobalExceptionHandler {
         return new ErrorResponse(message);
     }
 
+    /** リクエストの JSON を読み取れないときに 400 を返す。 */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleInvalidJson(HttpMessageNotReadableException ex) {
         return new ErrorResponse("リクエストの形式が正しくありません");
     }
 
-    // ログイン失敗 → 401 Unauthorized
+    /** ログインに失敗したときに 401 を返す。 */
     @ExceptionHandler(InvalidCredentialsException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorResponse handleInvalidCredentials(InvalidCredentialsException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 
-    // ログインしていない → 401 Unauthorized
+    /** ログインしていないときに 401 を返す。 */
     @ExceptionHandler(UnauthenticatedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorResponse handleUnauthenticated(UnauthenticatedException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 
-    // タスクが見つからない → 404 Not Found
+    /** タスクが見つからないときに 404 を返す。 */
     @ExceptionHandler(TaskNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleTaskNotFound(TaskNotFoundException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 
-    // メールアドレスがすでに登録されている → 409 Conflict
+    /** メールアドレスがすでに登録されているときに 409 を返す。 */
     @ExceptionHandler(EmailAlreadyExistsException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorResponse handleEmailAlreadyExists(EmailAlreadyExistsException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 
-    // パスワード変更で、現在のパスワードが違う → 400 Bad Request
-    // （401 にすると、フロントがログイン切れと判断してしまうため）
+    /**
+     * パスワード変更で、現在のパスワードが違うときに 400 を返す。
+     * 401 にすると、フロントがログイン切れと判断してしまうため、400 にする。
+     */
     @ExceptionHandler(IncorrectPasswordException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleIncorrectPassword(IncorrectPasswordException ex) {
