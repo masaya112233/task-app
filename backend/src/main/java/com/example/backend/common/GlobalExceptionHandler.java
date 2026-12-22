@@ -12,6 +12,7 @@ import com.example.backend.auth.InvalidCredentialsException;
 import com.example.backend.auth.UnauthenticatedException;
 import com.example.backend.tasks.TaskNotFoundException;
 import com.example.backend.users.EmailAlreadyExistsException;
+import com.example.backend.users.IncorrectPasswordException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -58,6 +59,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(EmailAlreadyExistsException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ErrorResponse handleEmailAlreadyExists(EmailAlreadyExistsException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
+
+    // パスワード変更で、現在のパスワードが違う → 400 Bad Request
+    // （401 にすると、フロントがログイン切れと判断してしまうため）
+    @ExceptionHandler(IncorrectPasswordException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleIncorrectPassword(IncorrectPasswordException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 }

@@ -62,6 +62,11 @@ public class User {
         return passwordHash;
     }
 
+    // パスワードを変更する。渡すのは元のパスワードではなく、ハッシュ化した値
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public Role getRole() {
         return role;
     }

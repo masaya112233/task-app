@@ -109,4 +109,10 @@ public class RefreshTokenService {
         refreshTokenRepository.findByTokenHash(hash(token))
                 .ifPresent(refreshTokenRepository::delete);
     }
+
+    // そのユーザーのリフレッシュトークンを全部取り消す。パスワード変更で使う
+    @Transactional
+    public void revokeAll(User user) {
+        refreshTokenRepository.deleteByUser(user);
+    }
 }
