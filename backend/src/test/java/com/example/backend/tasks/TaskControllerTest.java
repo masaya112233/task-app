@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,6 +30,8 @@ import com.example.backend.auth.CookieBearerTokenResolver;
 import com.example.backend.auth.JsonAccessDeniedHandler;
 import com.example.backend.auth.JsonAuthenticationEntryPoint;
 import com.example.backend.auth.SecurityConfig;
+
+import jakarta.servlet.http.Cookie;
 
 // TaskController とその周りだけを起動する（DB は使わない）
 @WebMvcTest(TaskController.class)
@@ -123,5 +127,58 @@ public class TaskControllerTest {
 
         // ログイン中のユーザーの id と、URL のタスクの id が Service に渡されたこと
         verify(taskService).delete(1L, 10L);
+    }
+
+    // ここから CSRF のテスト。
+    // jwt() を使うと CSRF のチェックが省かれるので、本番と同じように Cookie でログインした状態を作る
+    private Cookie loginCookie() {
+        Jwt token = Jwt.withTokenValue("dummy-token")
+                .header("alg", "HS256")
+                .subject("1")
+                .claim("role", "USER")
+                .build();
+        when(jwtDecoder.decode("dummy-token")).thenReturn(token);
+        return new Cookie("access_token", "dummy-token");
+    }
+
+    @Test
+    void ログイン中でもCSRFトークンがなければ403になる() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .cookie(loginCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).create(any(), any());
+    }
+
+    @Test
+    void ログイン中でもCSRFトークンが間違っていれば403になる() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .cookie(loginCookie())
+                        .with(csrf().useInvalidToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).create(any(), any());
+    }
+
+    @Test
+    void ログイン中でCSRFトークンが正しければ作成できる() throws Exception {
+        when(taskService.create(eq(1L), any())).thenReturn(new TaskResponse(10L, "買い物", false));
+
+        mockMvc.perform(post("/api/tasks")
+                        .cookie(loginCookie())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isCreated());
     }
 }

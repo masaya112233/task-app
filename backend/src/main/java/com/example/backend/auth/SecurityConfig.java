@@ -2,8 +2,10 @@ package com.example.backend.auth;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.HttpMethod;
@@ -24,7 +26,8 @@ public class SecurityConfig {
                 // CSRF 対策（SPA 向けの設定）：
                 // サーバーが XSRF-TOKEN Cookie（JavaScript から読める）でトークンを渡し、
                 // フロントは POST などのときに同じ値を X-XSRF-TOKEN ヘッダーに入れて送る。合わなければ 403
-                .csrf(csrf -> csrf.spa())
+                .csrf(csrf -> csrf.spa()
+                        .withObjectPostProcessor(requireCsrfEvenWithJwt()))
                 // JWT 方式なので、サーバー側のセッション（JSESSIONID）は作らない
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -59,6 +62,19 @@ public class SecurityConfig {
                 // ブラウザのポップアップでログインする方式（Basic 認証）も使わない
                 .httpBasic(basic -> basic.disable());
         return http.build();
+    }
+
+    // Spring Security は、JWT を読み取れたリクエストの CSRF チェックを自動で省く（JWT をヘッダーで送る前提のため）。
+    // このアプリは、ブラウザが自動で送る Cookie に JWT を入れているので、省かずに必ずチェックするよう設定し直す。
+    // （GET など、データを変えないリクエストはもともと対象外）
+    private static ObjectPostProcessor<CsrfFilter> requireCsrfEvenWithJwt() {
+        return new ObjectPostProcessor<>() {
+            @Override
+            public <O extends CsrfFilter> O postProcess(O filter) {
+                filter.setRequireCsrfProtectionMatcher(CsrfFilter.DEFAULT_CSRF_MATCHER);
+                return filter;
+            }
+        };
     }
 
     @Bean
