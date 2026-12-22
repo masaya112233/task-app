@@ -1,10 +1,28 @@
 package com.example.backend.users;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+
 public class CreateUserRequestTest {
+
+    // 入力チェックを実行する道具
+    private static final Validator validator =
+            Validation.buildDefaultValidatorFactory().getValidator();
+
+    // 入力チェックを行い、エラーメッセージの一覧を返す（問題がなければ空の一覧）
+    private List<String> validate(CreateUserRequest request) {
+        return validator.validate(request).stream()
+                .map(ConstraintViolation::getMessage)
+                .toList();
+    }
     
     @Test
     void パスワードが72バイトなら長さのチェックを通る() {
@@ -46,5 +64,78 @@ public class CreateUserRequestTest {
         boolean result = request.isPasswordWithinByteLimit();
 
         assertThat(result).isTrue();
+    }
+
+    @Test
+    void 正しい入力ならエラーにならない() {
+        CreateUserRequest request = new CreateUserRequest("taro@example.com", "password123");
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).isEmpty();
+    }
+
+    // 同じテストを、値を変えて2回実行する
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void メールアドレスが空欄ならエラーになる(String email) {
+        CreateUserRequest request = new CreateUserRequest(email, "password123");
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).contains("メールアドレスを入力してください");
+    }
+
+    @Test
+    void メールアドレスの形式が正しくないときはエラーになる() {
+        CreateUserRequest request = new CreateUserRequest("taroabc", "password123");
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).containsExactly("メールアドレスの形式が正しくありません");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void パスワードが空欄ならエラーになる(String password) {
+        CreateUserRequest request = new CreateUserRequest("taro@example.com", password);
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).contains("パスワードを入力してください");
+    }
+
+    @Test
+    void パスワードが7文字であるときエラーになる() {
+        CreateUserRequest request = new CreateUserRequest("taro@example.com", "passwor");
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).containsExactly("パスワードは8文字以上で入力してください");
+    }
+
+    @Test
+    void パスワードが8文字であるときエラーにならない() {
+        CreateUserRequest request = new CreateUserRequest("taro@example.com", "password");
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).isEmpty();
+    }
+
+    @Test
+    void パスワードが72文字を超えるときエラーになる() {
+        CreateUserRequest request = new CreateUserRequest("taro@example.com", "a".repeat(73));
+
+        List<String> messages = validate(request);
+
+        assertThat(messages).containsExactly("パスワードが長すぎます（半角72文字以内で入力してください）");
+    }
+
+    @Test
+    void toStringにパスワードが含まれていないこと() {
+        CreateUserRequest request = new CreateUserRequest("taro@example.com", "password123");
+
+        assertThat(request.toString()).doesNotContain("password123");
     }
 }
