@@ -6,9 +6,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.config.Customizer;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 
 @Configuration
 public class SecurityConfig {
@@ -38,12 +39,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         // エラー画面への内部転送は通す（本当のエラーが 401 に化けないように）
                         .requestMatchers("/error").permitAll()
+                        // ユーザー登録は管理者だけ（一般ユーザーは 403）
+                        .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                         // それ以外はすべてログインが必要
                         .anyRequest().authenticated())
                 // JWT でログイン判定する。JWT は Cookie から読む
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .bearerTokenResolver(cookieBearerTokenResolver)
-                        .jwt(Customizer.withDefaults())
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
                         // JWT が壊れている・期限切れのときの返事
                         .authenticationEntryPoint(jsonAuthenticationEntryPoint))
                 // Cookie がない（未ログイン）ときの返事
@@ -61,5 +64,18 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    // JWT の role（ADMIN / USER）を、Spring Security の権限（ROLE_ADMIN / ROLE_USER）に変換する部品。
+    // hasRole("ADMIN") は、ROLE_ADMIN という権限を持っているかを調べる
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
+        authoritiesConverter.setAuthoritiesClaimName("role");
+        authoritiesConverter.setAuthorityPrefix("ROLE_");
+
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        return converter;
     }
 }

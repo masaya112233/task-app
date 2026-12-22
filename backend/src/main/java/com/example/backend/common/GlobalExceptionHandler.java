@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.example.backend.auth.InvalidCredentialsException;
 import com.example.backend.auth.UnauthenticatedException;
 import com.example.backend.tasks.TaskNotFoundException;
+import com.example.backend.users.EmailAlreadyExistsException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -50,6 +51,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TaskNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleTaskNotFound(TaskNotFoundException ex) {
+        return new ErrorResponse(ex.getMessage());
+    }
+
+    // メールアドレスがすでに登録されている → 409 Conflict
+    @ExceptionHandler(EmailAlreadyExistsException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleEmailAlreadyExists(EmailAlreadyExistsException ex) {
         return new ErrorResponse(ex.getMessage());
     }
 }
