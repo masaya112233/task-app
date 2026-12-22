@@ -1,14 +1,38 @@
 import { useState } from 'react'
 import type { KeyboardEvent } from 'react'
+import type { Task } from './task'
 import { TaskRow } from './TaskRow'
 import { useTasks } from './useTasks'
 
-// タスク画面（一覧の読み込み・追加・編集・完了の切り替え・削除ができる。タブの切り替えはまだない）
+// タスク画面（一覧の読み込み・追加・編集・完了の切り替え・削除・タブでの絞り込みができる）
 // データの読み書きは useTasks → TaskRepository → /api/tasks の順に行う
 // スマホ幅（767px 以下）での変更には max-md:（画面幅 768px 未満のときだけ効く）を付けている
 
-// 絞り込みタブの表示名
-const tabLabels = ['すべて', '未完了', '完了']
+// 絞り込みの種類。all：すべて、active：未完了、done：完了
+type TaskFilter = 'all' | 'active' | 'done'
+
+// 絞り込みタブの一覧（表示名と、表示するタスクが0件のときのメッセージ）
+const tabs: { filter: TaskFilter; label: string; emptyMessage: string }[] = [
+  {
+    filter: 'all',
+    label: 'すべて',
+    emptyMessage: 'タスクはまだありません。上の入力欄から追加できます',
+  },
+  { filter: 'active', label: '未完了', emptyMessage: '未完了のタスクはありません' },
+  { filter: 'done', label: '完了', emptyMessage: '完了したタスクはありません' },
+]
+
+// そのタスクを、選んでいるタブに表示するかどうか
+function matchesFilter(task: Task, filter: TaskFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true
+    case 'active':
+      return !task.done
+    case 'done':
+      return task.done
+  }
+}
 
 // キーボード操作でフォーカスが当たったときに出す輪
 const focusRing =
@@ -17,6 +41,8 @@ const focusRing =
 export function TasksPage() {
   // タスクの一覧・読み込み中かどうか・読み込みエラー・追加・更新・削除する関数
   const { tasks, isLoading, loadError, addTask, updateTask, removeTask } = useTasks()
+  // 選んでいるタブ
+  const [filter, setFilter] = useState<TaskFilter>('all')
   // 追加の入力欄に入力中の文字
   const [newTitle, setNewTitle] = useState('')
   // 追加の通信中かどうか（通信中に Enter を連打しても、二重に追加しないため）
@@ -48,6 +74,8 @@ export function TasksPage() {
       await addTask(title)
       // 追加できたら入力欄を空にする（失敗したときは、入力し直さずに済むよう残しておく）
       setNewTitle('')
+      // 追加したタスクは未完了なので「完了」タブには出ない。追加できたことがわかるように「すべて」へ切り替える
+      setFilter((current) => (current === 'done' ? 'all' : current))
     } catch (error) {
       setAddError(error instanceof Error ? error.message : 'タスクの追加に失敗しました')
     } finally {
@@ -56,8 +84,9 @@ export function TasksPage() {
     }
   }
 
-  // 今は「すべて」タブが選ばれている状態で表示する
-  const selectedTab = 'すべて'
+  // 表示するタスク。tasks と filter から毎回計算できるので、別の state には入れない
+  const visibleTasks = tasks.filter((task) => matchesFilter(task, filter))
+  const emptyMessage = tabs.find((tab) => tab.filter === filter)?.emptyMessage
 
   return (
     // 1カラム。最大幅 640px で中央寄せ。余白は PC 24px 20px、スマホ 12px 14px
@@ -68,19 +97,20 @@ export function TasksPage() {
       {/* role="tablist" / role="tab" / aria-selected：タブであることと、どれが選ばれているかを読み上げソフトに伝える。
           下に枠線を引き、選択中のタブだけ 2px の下線で示す（-mb-px で下線を枠線に重ねる） */}
       <div role="tablist" aria-label="タスクの絞り込み" className="border-line mt-3 flex border-b">
-        {tabLabels.map((label) => {
-          const isSelected = label === selectedTab
+        {tabs.map((tab) => {
+          const isSelected = tab.filter === filter
           return (
             <button
-              key={label}
+              key={tab.filter}
               type="button"
               role="tab"
               aria-selected={isSelected}
+              onClick={() => setFilter(tab.filter)}
               className={`-mb-px border-b-2 px-3 py-2 text-sm ${focusRing} ${
                 isSelected ? 'border-text-main text-text-main font-medium' : 'text-text-sub border-transparent'
               }`}
             >
-              {label}
+              {tab.label}
             </button>
           )
         })}
@@ -108,17 +138,19 @@ export function TasksPage() {
           </p>
         )}
 
-        {/* 一覧の部分：読み込み中 → 「読み込み中…」、失敗 → エラーメッセージ、成功 → タスク一覧 */}
+        {/* 一覧の部分：読み込み中 → 「読み込み中…」、失敗 → エラーメッセージ、0件 → 0件のメッセージ、それ以外 → タスク一覧 */}
         {isLoading ? (
           <p className="text-text-sub px-4 py-3 text-sm">読み込み中…</p>
         ) : loadError ? (
           <p role="alert" className="text-error px-4 py-3 text-sm">
             ⚠ {loadError}
           </p>
+        ) : visibleTasks.length === 0 ? (
+          <p className="text-text-sub px-4 py-3 text-sm">{emptyMessage}</p>
         ) : (
           // タスク一覧。divide-y：行と行の間にだけ枠線を引く
           <ul className="divide-line divide-y">
-            {tasks.map((task) => (
+            {visibleTasks.map((task) => (
               <TaskRow key={task.id} task={task} onUpdate={updateTask} onRemove={removeTask} />
             ))}
           </ul>
