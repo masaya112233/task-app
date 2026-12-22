@@ -19,7 +19,7 @@ public class SecurityConfig {
     /**
      * どの API を誰が呼べるか、どうやってログインを確かめるかを決める。
      *
-     * ・ログイン、トークンの作り直し、ログアウト、CSRF トークンの発行は、ログインしていなくても呼べる
+     * ・ログイン、トークンの作り直し、ログアウト、CSRF トークンの発行は、ログインしていなくても呼べる（PublicUrls にまとめている）
      * ・ユーザー登録は管理者だけが呼べる
      * ・それ以外はすべてログインが必要
      * ・/error は、本当のエラーが 401 に変わってしまわないように通す
@@ -39,10 +39,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, PublicUrls.GET_URLS.toArray(String[]::new)).permitAll()
+                        .requestMatchers(HttpMethod.POST, PublicUrls.POST_URLS.toArray(String[]::new)).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users").hasRole("ADMIN")
                         .anyRequest().authenticated())

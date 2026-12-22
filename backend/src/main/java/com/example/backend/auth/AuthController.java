@@ -1,7 +1,5 @@
 package com.example.backend.auth;
 
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -41,11 +39,8 @@ public class AuthController {
     public ResponseEntity<UserResponse> login(@Valid @RequestBody LoginRequest request) {
         User user = authService.login(request);
 
-        ResponseCookie accessTokenCookie = authCookieService.createAccessTokenCookie(user);
-        ResponseCookie refreshTokenCookie = authCookieService.createRefreshTokenCookie(user);
-
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString(), refreshTokenCookie.toString())
+                .headers(authCookieService.createLoginHeaders(user))
                 .body(UserResponse.from(user));
     }
 
@@ -58,11 +53,8 @@ public class AuthController {
             @CookieValue(name = AuthCookieService.REFRESH_TOKEN_COOKIE, required = false) String refreshToken) {
         User user = refreshTokenService.verifyAndDeleteToken(refreshToken);
 
-        ResponseCookie accessTokenCookie = authCookieService.createAccessTokenCookie(user);
-        ResponseCookie refreshTokenCookie = authCookieService.createRefreshTokenCookie(user);
-
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString(), refreshTokenCookie.toString())
+                .headers(authCookieService.createLoginHeaders(user))
                 .body(UserResponse.from(user));
     }
 
@@ -76,9 +68,7 @@ public class AuthController {
         refreshTokenService.deleteToken(refreshToken);
 
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE,
-                        authCookieService.createExpiredAccessTokenCookie().toString(),
-                        authCookieService.createExpiredRefreshTokenCookie().toString())
+                .headers(authCookieService.createLogoutHeaders())
                 .build();
     }
 

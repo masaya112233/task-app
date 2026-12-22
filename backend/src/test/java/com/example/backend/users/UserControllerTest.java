@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -151,10 +151,10 @@ public class UserControllerTest {
         User user = new User("taro@example.com", "ハッシュ値", Role.USER);
         when(userService.changePassword(1L, new ChangePasswordRequest("oldpassword", "newpassword")))
                 .thenReturn(user);
-        when(authCookieService.createAccessTokenCookie(user))
-                .thenReturn(ResponseCookie.from("access_token", "new-access").build());
-        when(authCookieService.createRefreshTokenCookie(user))
-                .thenReturn(ResponseCookie.from("refresh_token", "new-refresh").build());
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, "access_token=new-access");
+        headers.add(HttpHeaders.SET_COOKIE, "refresh_token=new-refresh");
+        when(authCookieService.createLoginHeaders(user)).thenReturn(headers);
 
         mockMvc.perform(changeRequest(CHANGE_BODY).cookie(loginCookie("USER")).with(csrf()))
                 .andExpect(status().isNoContent())

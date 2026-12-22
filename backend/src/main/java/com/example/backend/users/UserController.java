@@ -1,6 +1,5 @@
 package com.example.backend.users;
 
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -48,9 +47,7 @@ public class UserController {
         User user = userService.changePassword(userId, request);
 
         return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE,
-                        authCookieService.createAccessTokenCookie(user).toString(),
-                        authCookieService.createRefreshTokenCookie(user).toString())
+                .headers(authCookieService.createLoginHeaders(user))
                 .build();
     }
 }

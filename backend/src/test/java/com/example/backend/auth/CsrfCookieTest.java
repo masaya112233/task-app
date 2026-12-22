@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -74,10 +74,10 @@ public class CsrfCookieTest {
     void 受け取ったトークンをヘッダーに入れて送ると通る() throws Exception {
         User user = new User("taro@example.com", "ハッシュ値", Role.USER);
         when(authService.login(any())).thenReturn(user);
-        when(authCookieService.createAccessTokenCookie(user))
-                .thenReturn(ResponseCookie.from("access_token", "a").build());
-        when(authCookieService.createRefreshTokenCookie(user))
-                .thenReturn(ResponseCookie.from("refresh_token", "r").build());
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, "access_token=a");
+        headers.add(HttpHeaders.SET_COOKIE, "refresh_token=r");
+        when(authCookieService.createLoginHeaders(user)).thenReturn(headers);
         Cookie csrfCookie = getCsrfCookie();
 
         mockMvc.perform(post("/api/auth/login")

@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 
 import com.example.backend.users.Role;
@@ -80,6 +81,29 @@ public class AuthCookieServiceTest {
             assertThat(cookie.getMaxAge()).isEqualTo(Duration.ZERO);
             assertSafe(cookie);
         }
+    }
+
+    @Test
+    void ログイン用のヘッダーには2つのトークンのCookieが入る() {
+        when(jwtService.createAccessToken(user)).thenReturn("jwt-value");
+        when(jwtService.getAccessTokenTtl()).thenReturn(Duration.ofMinutes(15));
+        when(refreshTokenService.createToken(user)).thenReturn("refresh-value");
+        when(refreshTokenService.getRefreshTokenTtl()).thenReturn(Duration.ofDays(7));
+
+        HttpHeaders headers = createService(false).createLoginHeaders(user);
+
+        assertThat(headers.get(HttpHeaders.SET_COOKIE)).satisfiesExactly(
+                access -> assertThat(access).startsWith("access_token=jwt-value;"),
+                refresh -> assertThat(refresh).startsWith("refresh_token=refresh-value;"));
+    }
+
+    @Test
+    void ログアウト用のヘッダーには2つのCookieを消す指示が入る() {
+        HttpHeaders headers = createService(false).createLogoutHeaders();
+
+        assertThat(headers.get(HttpHeaders.SET_COOKIE)).satisfiesExactly(
+                access -> assertThat(access).startsWith("access_token=;").contains("Max-Age=0"),
+                refresh -> assertThat(refresh).startsWith("refresh_token=;").contains("Max-Age=0"));
     }
 
     @ParameterizedTest

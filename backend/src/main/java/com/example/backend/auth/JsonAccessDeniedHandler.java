@@ -3,7 +3,6 @@ package com.example.backend.auth;
 import java.io.IOException;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
@@ -18,7 +17,6 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
     /**
      * 許可されていない操作のときに、403 と { message } の JSON を返す。
      * CSRF トークンが正しくないときと、権限が足りないときで、メッセージを分ける。
-     * 日本語が文字化けしないように、書き込む前に UTF-8 を指定する。
      */
     @Override
     public void handle(
@@ -29,9 +27,6 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
                 ? "リクエストを確認できませんでした。画面を再読み込みしてください"
                 : "この操作を行う権限がありません";
 
-        response.setStatus(HttpStatus.FORBIDDEN.value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding("UTF-8");
-        response.getWriter().write("{\"message\":\"" + message + "\"}");
+        JsonErrorWriter.write(response, HttpStatus.FORBIDDEN, message);
     }
 }

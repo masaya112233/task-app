@@ -17,8 +17,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseCookie;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -66,10 +66,10 @@ public class AuthControllerTest {
     }
 
     private void prepareCookies(User user) {
-        when(authCookieService.createAccessTokenCookie(user))
-                .thenReturn(ResponseCookie.from("access_token", "new-access").build());
-        when(authCookieService.createRefreshTokenCookie(user))
-                .thenReturn(ResponseCookie.from("refresh_token", "new-refresh").build());
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, "access_token=new-access");
+        headers.add(HttpHeaders.SET_COOKIE, "refresh_token=new-refresh");
+        when(authCookieService.createLoginHeaders(user)).thenReturn(headers);
     }
 
     // ---- ログイン ----
@@ -155,10 +155,10 @@ public class AuthControllerTest {
 
     @Test
     void ログアウトするとトークンを取り消しCookieを消す() throws Exception {
-        when(authCookieService.createExpiredAccessTokenCookie())
-                .thenReturn(ResponseCookie.from("access_token", "").maxAge(0).build());
-        when(authCookieService.createExpiredRefreshTokenCookie())
-                .thenReturn(ResponseCookie.from("refresh_token", "").maxAge(0).build());
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, "access_token=; Max-Age=0");
+        headers.add(HttpHeaders.SET_COOKIE, "refresh_token=; Max-Age=0");
+        when(authCookieService.createLogoutHeaders()).thenReturn(headers);
 
         mockMvc.perform(post("/api/auth/logout").with(csrf())
                         .cookie(new Cookie("refresh_token", "old-refresh")))
@@ -171,10 +171,7 @@ public class AuthControllerTest {
 
     @Test
     void ログインしていなくてもログアウトは204になる() throws Exception {
-        when(authCookieService.createExpiredAccessTokenCookie())
-                .thenReturn(ResponseCookie.from("access_token", "").maxAge(0).build());
-        when(authCookieService.createExpiredRefreshTokenCookie())
-                .thenReturn(ResponseCookie.from("refresh_token", "").maxAge(0).build());
+        when(authCookieService.createLogoutHeaders()).thenReturn(new HttpHeaders());
 
         mockMvc.perform(post("/api/auth/logout").with(csrf()))
                 .andExpect(status().isNoContent());
