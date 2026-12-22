@@ -133,8 +133,7 @@ describe('TaskRow', () => {
       expect(getTitleInput()).toBeInTheDocument()
     })
 
-    // 本体の不具合で今は失敗する（同じ Enter が編集ボタンも押し、編集がまた始まる）。直したら .fails を外す
-    it.fails('変わっていなければ、通信せずに編集を終える', async () => {
+    it('変わっていなければ、通信せずに編集を終える', async () => {
       const user = renderRow()
       await user.click(getEditButton())
 

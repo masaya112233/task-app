@@ -137,6 +137,8 @@ export function TaskRow({ task, onUpdate, onRemove }: TaskRowProps) {
       return
     }
     if (e.key === 'Enter') {
+      // 編集が終わるとフォーカスが編集ボタンに移るので、同じ Enter でそのボタンまで押されないようにする
+      e.preventDefault()
       void handleSave()
     } else if (e.key === 'Escape') {
       handleCancel()
