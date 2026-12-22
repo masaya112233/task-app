@@ -64,4 +64,63 @@ describe('apiFetch', () => {
     const refreshCalls = fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')
     expect(refreshCalls).toHaveLength(1)
   })
+
+  it('送り直すときも、元のメソッドと本文とCSRFトークンを付ける', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(Response.json({}))
+
+    await apiFetch('/api/tasks', { method: 'POST', body: '{"title":"買い物"}' })
+
+    const [url, init] = fetchMock.mock.calls[2]
+    expect(url).toBe('/api/tasks')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe('{"title":"買い物"}')
+    expect(new Headers(init?.headers).get('X-XSRF-TOKEN')).toBe('csrf-token')
+  })
+
+  it('送り直しても401なら、もう一度は送り直さない', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValue(new Response(null, { status: 401 }))
+
+    const res = await apiFetch('/api/tasks')
+
+    expect(res.status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('作り直しのときにサーバーにつながらなければ、ログイン切れとして扱う', async () => {
+    const handleUnauthorized = vi.fn()
+    setUnauthorizedHandler(handleUnauthorized)
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    const res = await apiFetch('/api/tasks')
+
+    expect(res.status).toBe(401)
+    expect(handleUnauthorized).toHaveBeenCalledTimes(1)
+  })
+
+  it('作り直しが終わった後に、また401になったら、もう一度作り直す', async () => {
+    fetchMock.mockImplementation(async (url) => {
+      return new Response(null, { status: url === '/api/auth/refresh' ? 200 : 401 })
+    })
+
+    await apiFetch('/api/tasks')
+    await apiFetch('/api/tasks')
+
+    const refreshCalls = fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')
+    expect(refreshCalls).toHaveLength(2)
+  })
+
+  it('最初の通信がつながらなければ、作り直しをせずに例外が伝わる', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
+
+    await expect(apiFetch('/api/tasks')).rejects.toThrow('Failed to fetch')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
 })

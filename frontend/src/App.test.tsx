@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { apiFetch } from './features/api/apiFetch'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { authRepository } from './features/auth/authRepository'
 import { taskRepository } from './features/tasks/taskRepository'
@@ -112,5 +113,96 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeInTheDocument()
     expect(authRepository.logout).toHaveBeenCalledTimes(1)
+  })
+
+  it('ログイン状態の確認中は、ログイン画面に移動せずに待つ', () => {
+    vi.mocked(authRepository.me).mockReturnValue(new Promise(() => {}))
+
+    renderApp('/tasks')
+
+    expect(screen.getByText('読み込み中…')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'ログイン' })).not.toBeInTheDocument()
+  })
+
+  it('ログイン状態の確認に失敗したら、ログイン画面になる', async () => {
+    vi.mocked(authRepository.me).mockRejectedValue(new Error('サーバーに接続できませんでした'))
+
+    renderApp('/tasks')
+
+    expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeInTheDocument()
+  })
+
+  it.each(['/settings/password', '/settings/users/new'])(
+    'ログインしていなければ、%s を開いてもログイン画面になる',
+    async (url) => {
+      vi.mocked(authRepository.me).mockResolvedValue(null)
+
+      renderApp(url)
+
+      expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeInTheDocument()
+    },
+  )
+
+  it.each([
+    ['ログインしていなければログイン画面', null, 'ログイン'],
+    ['ログイン中ならタスク画面', { id: 1, email: 'taro@example.com', role: 'USER' }, 'マイタスク'],
+  ] as const)('トップを開くと、%sになる', async (_name, currentUser, heading) => {
+    vi.mocked(authRepository.me).mockResolvedValue(currentUser)
+
+    renderApp('/')
+
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+  })
+
+  it('メニューからパスワード変更画面を開き、見出しからタスク画面に戻れる', async () => {
+    const user = userEvent.setup()
+    vi.mocked(authRepository.me).mockResolvedValue({
+      id: 1,
+      email: 'taro@example.com',
+      role: 'USER',
+    })
+    renderApp('/tasks')
+
+    await user.click(await screen.findByRole('button', { name: 'taro@example.com' }))
+    await user.click(screen.getByRole('link', { name: 'パスワードを変更' }))
+    expect(screen.getByRole('heading', { name: 'パスワードを変更' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'タスク管理アプリ' }))
+    expect(await screen.findByRole('heading', { name: 'マイタスク' })).toBeInTheDocument()
+  })
+
+  it('ログアウトの通信に失敗しても、ログイン画面に戻る', async () => {
+    const user = userEvent.setup()
+    vi.mocked(authRepository.me).mockResolvedValue({
+      id: 1,
+      email: 'taro@example.com',
+      role: 'USER',
+    })
+    vi.mocked(authRepository.logout).mockRejectedValue(new Error('サーバーに接続できませんでした'))
+    renderApp('/tasks')
+
+    await user.click(await screen.findByRole('button', { name: 'taro@example.com' }))
+    await user.click(screen.getByRole('button', { name: 'ログアウト' }))
+
+    expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeInTheDocument()
+  })
+
+  it('使っている途中でログインが切れたら、ログイン画面に移動する', async () => {
+    vi.mocked(authRepository.me).mockResolvedValue({
+      id: 1,
+      email: 'taro@example.com',
+      role: 'USER',
+    })
+    renderApp('/tasks')
+    await screen.findByRole('heading', { name: 'マイタスク' })
+
+    // どの通信も 401 を返す状況（トークンの作り直しにも失敗する）
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 401 }))
+    await act(async () => {
+      await apiFetch('/api/tasks')
+    })
+    vi.unstubAllGlobals()
+
+    expect(screen.getByRole('heading', { name: 'ログイン' })).toBeInTheDocument()
   })
 })
