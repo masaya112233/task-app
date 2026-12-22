@@ -3,8 +3,6 @@ package com.example.backend.auth;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.users.User;
+import com.example.backend.users.UserResponse;
 
 import jakarta.validation.Valid;
 
@@ -39,7 +38,7 @@ public class AuthController {
      * メールアドレスとパスワードが正しければ、2つのトークンを Cookie に入れ、ユーザー情報を返す。間違っていれば 401 になる。
      */
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<UserResponse> login(@Valid @RequestBody LoginRequest request) {
         User user = authService.login(request);
 
         ResponseCookie accessTokenCookie = authCookieService.createAccessTokenCookie(user);
@@ -47,7 +46,7 @@ public class AuthController {
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString(), refreshTokenCookie.toString())
-                .body(LoginResponse.from(user));
+                .body(UserResponse.from(user));
     }
 
     /**
@@ -55,7 +54,7 @@ public class AuthController {
      * 送られてきたリフレッシュトークンは一度しか使えないので、2つとも新しくして返す。使えないトークンなら 401 になる。
      */
     @PostMapping("/refresh")
-    public ResponseEntity<LoginResponse> refreshTokens(
+    public ResponseEntity<UserResponse> refreshTokens(
             @CookieValue(name = AuthCookieService.REFRESH_TOKEN_COOKIE, required = false) String refreshToken) {
         User user = refreshTokenService.verifyAndDeleteToken(refreshToken);
 
@@ -64,7 +63,7 @@ public class AuthController {
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, accessTokenCookie.toString(), refreshTokenCookie.toString())
-                .body(LoginResponse.from(user));
+                .body(UserResponse.from(user));
     }
 
     /**
@@ -88,11 +87,9 @@ public class AuthController {
      * JWT に入っているユーザーの id を使って、DB から最新の情報を取り出す。
      */
     @GetMapping("/me")
-    public LoginResponse getCurrentUser(@AuthenticationPrincipal Jwt jwt) {
-        Long userId = Long.valueOf(jwt.getSubject());
-
+    public UserResponse getCurrentUser(@CurrentUserId Long userId) {
         User user = authService.getCurrentUser(userId);
-        return LoginResponse.from(user);
+        return UserResponse.from(user);
     }
 
     /**
