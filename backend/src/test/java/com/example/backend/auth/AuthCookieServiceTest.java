@@ -1,0 +1,99 @@
+package com.example.backend.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.ResponseCookie;
+
+import com.example.backend.users.Role;
+import com.example.backend.users.User;
+
+@ExtendWith(MockitoExtension.class)
+public class AuthCookieServiceTest {
+
+    @Mock
+    private JwtService jwtService;
+
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
+    private final User user = new User("taro@example.com", "ハッシュ値", Role.USER);
+
+    private AuthCookieService createService(boolean secure) {
+        return new AuthCookieService(jwtService, refreshTokenService, secure);
+    }
+
+    // どの Cookie にも共通で必要な、安全のための設定を確かめる
+    private void assertSafe(ResponseCookie cookie) {
+        assertThat(cookie.isHttpOnly()).isTrue();
+        assertThat(cookie.getSameSite()).isEqualTo("Lax");
+    }
+
+    @Test
+    void アクセストークンのCookieを作れる() {
+        when(jwtService.createAccessToken(user)).thenReturn("jwt-value");
+        when(jwtService.getAccessTokenTtl()).thenReturn(Duration.ofMinutes(15));
+
+        ResponseCookie cookie = createService(false).createAccessTokenCookie(user);
+
+        assertThat(cookie.getName()).isEqualTo("access_token");
+        assertThat(cookie.getValue()).isEqualTo("jwt-value");
+        assertThat(cookie.getPath()).isEqualTo("/api");
+        assertThat(cookie.getMaxAge()).isEqualTo(Duration.ofMinutes(15));
+        assertSafe(cookie);
+    }
+
+    @Test
+    void リフレッシュトークンのCookieを作れる() {
+        when(refreshTokenService.create(user)).thenReturn("refresh-value");
+        when(refreshTokenService.getRefreshTokenTtl()).thenReturn(Duration.ofDays(7));
+
+        ResponseCookie cookie = createService(false).createRefreshTokenCookie(user);
+
+        assertThat(cookie.getName()).isEqualTo("refresh_token");
+        assertThat(cookie.getValue()).isEqualTo("refresh-value");
+        assertThat(cookie.getPath()).isEqualTo("/api/auth");
+        assertThat(cookie.getMaxAge()).isEqualTo(Duration.ofDays(7));
+        assertSafe(cookie);
+    }
+
+    // 名前と path が作ったときと同じでないと、ブラウザは Cookie を消してくれない
+    @Test
+    void 削除用のCookieは名前とpathが同じで期限が0秒になる() {
+        ResponseCookie access = createService(false).deleteAccessTokenCookie();
+        ResponseCookie refresh = createService(false).deleteRefreshTokenCookie();
+
+        assertThat(access.getName()).isEqualTo("access_token");
+        assertThat(access.getPath()).isEqualTo("/api");
+        assertThat(refresh.getName()).isEqualTo("refresh_token");
+        assertThat(refresh.getPath()).isEqualTo("/api/auth");
+        for (ResponseCookie cookie : new ResponseCookie[] {access, refresh}) {
+            assertThat(cookie.getValue()).isEmpty();
+            assertThat(cookie.getMaxAge()).isEqualTo(Duration.ZERO);
+            assertSafe(cookie);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void Secureは設定のとおりになる(boolean secure) {
+        when(jwtService.createAccessToken(user)).thenReturn("jwt-value");
+        when(jwtService.getAccessTokenTtl()).thenReturn(Duration.ofMinutes(15));
+        when(refreshTokenService.create(user)).thenReturn("refresh-value");
+        when(refreshTokenService.getRefreshTokenTtl()).thenReturn(Duration.ofDays(7));
+        AuthCookieService service = createService(secure);
+
+        assertThat(service.createAccessTokenCookie(user).isSecure()).isEqualTo(secure);
+        assertThat(service.createRefreshTokenCookie(user).isSecure()).isEqualTo(secure);
+        assertThat(service.deleteAccessTokenCookie().isSecure()).isEqualTo(secure);
+        assertThat(service.deleteRefreshTokenCookie().isSecure()).isEqualTo(secure);
+    }
+}

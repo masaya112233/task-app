@@ -2,8 +2,10 @@ package com.example.backend.tasks;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -17,6 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -180,5 +184,120 @@ public class TaskControllerTest {
                                 {"title": "買い物"}
                                 """))
                 .andExpect(status().isCreated());
+    }
+
+    // 編集と削除でも、CSRF トークンがなければ止まること
+    @Test
+    void ログイン中でもCSRFトークンがなければ編集と削除は403になる() throws Exception {
+        Cookie cookie = loginCookie();
+
+        mockMvc.perform(put("/api/tasks/10")
+                        .cookie(cookie)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物", "done": true}
+                                """))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/tasks/10").cookie(cookie))
+                .andExpect(status().isForbidden());
+
+        verify(taskService, never()).update(any(), any(), any());
+        verify(taskService, never()).delete(any(), any());
+    }
+
+    // ここから、残りの API の形式のテスト
+    @Test
+    void ログインしていなければ作成と編集と削除は401になる() throws Exception {
+        mockMvc.perform(post("/api/tasks")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/tasks/10")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物", "done": true}
+                                """))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/tasks/10").with(csrf()))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(taskService);
+    }
+
+    @Test
+    void タスクがなければ空の一覧が返る() throws Exception {
+        when(taskService.findMyTasks(1L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/tasks")
+                        .with(jwt().jwt(token -> token.subject("1"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void 編集すると200になり編集後のタスクが返る() throws Exception {
+        when(taskService.update(1L, 10L, new UpdateTaskRequest("掃除", true)))
+                .thenReturn(new TaskResponse(10L, "掃除", true));
+
+        mockMvc.perform(put("/api/tasks/10")
+                        .with(jwt().jwt(token -> token.subject("1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "掃除", "done": true}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.title").value("掃除"))
+                .andExpect(jsonPath("$.done").value(true));
+    }
+
+    @Test
+    void 編集で完了状態を送り忘れると400になる() throws Exception {
+        mockMvc.perform(put("/api/tasks/10")
+                        .with(jwt().jwt(token -> token.subject("1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "買い物"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("完了状態を指定してください"));
+
+        verify(taskService, never()).update(any(), any(), any());
+    }
+
+    @Test
+    void 削除するタスクが見つからなければ404になる() throws Exception {
+        // delete は値を返さないので、when(...) ではなく doThrow(...).when(偽物) の順に書く
+        doThrow(new TaskNotFoundException()).when(taskService).delete(1L, 10L);
+
+        mockMvc.perform(delete("/api/tasks/10")
+                        .with(jwt().jwt(token -> token.subject("1"))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("タスクが見つかりません"));
+    }
+
+    // 途中で切れた JSON、本文なし、型の間違い（文字列を true / false にできない）
+    @ParameterizedTest
+    @ValueSource(strings = {"{", "", "{\"title\": \"買い物\", \"done\": \"abc\"}"})
+    void JSONの形式が正しくなければ400になる(String body) throws Exception {
+        mockMvc.perform(put("/api/tasks/10")
+                        .with(jwt().jwt(token -> token.subject("1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("リクエストの形式が正しくありません"));
+    }
+
+    @Test
+    void URLのidが数字でなければ400になる() throws Exception {
+        mockMvc.perform(delete("/api/tasks/abc")
+                        .with(jwt().jwt(token -> token.subject("1"))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(taskService);
     }
 }

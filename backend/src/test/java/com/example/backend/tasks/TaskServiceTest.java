@@ -126,4 +126,23 @@ public class TaskServiceTest {
         // 確認：保存が一度も呼ばれていないこと
         verify(taskRepository, never()).save(any());
     }
+
+    @Test
+    void タスクがなければ空の一覧を返す() {
+        when(taskRepository.findByUserIdOrderByCreatedAtDesc(1L)).thenReturn(List.of());
+
+        assertThat(taskService.findMyTasks(1L)).isEmpty();
+    }
+
+    @Test
+    void 編集すると前後の空白が除かれ完了から未完了にも戻せる() {
+        Task task = new Task(user, "古いタイトル");
+        task.setDone(true);
+        when(taskRepository.findByIdAndUserId(10L, 1L)).thenReturn(Optional.of(task));
+
+        taskService.update(1L, 10L, new UpdateTaskRequest("  新しいタイトル  ", false));
+
+        assertThat(task.getTitle()).isEqualTo("新しいタイトル");
+        assertThat(task.isDone()).isFalse();
+    }
 }

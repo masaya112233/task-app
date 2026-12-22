@@ -138,4 +138,29 @@ public class CreateUserRequestTest {
 
         assertThat(request.toString()).doesNotContain("password123");
     }
+
+    // 項目が送られてこなかったとき（null）
+    @Test
+    void メールアドレスとパスワードがnullならエラーになる() {
+        assertThat(validate(new CreateUserRequest(null, null)))
+                .containsExactlyInAnyOrder("メールアドレスを入力してください", "パスワードを入力してください");
+    }
+
+    // @ の前は64文字、ドメインは「.」で区切った1つが63文字まで、という決まりを守って長さを作る
+    private String createEmail(int length) {
+        String head = "a".repeat(64) + "@" + "b".repeat(63) + "." + "b".repeat(63) + ".";
+        String tail = ".com";
+        return head + "b".repeat(length - head.length() - tail.length()) + tail;
+    }
+
+    @Test
+    void メールアドレスが254文字ならエラーにならない() {
+        assertThat(validate(new CreateUserRequest(createEmail(254), "password123"))).isEmpty();
+    }
+
+    @Test
+    void メールアドレスが255文字ならエラーになる() {
+        assertThat(validate(new CreateUserRequest(createEmail(255), "password123")))
+                .containsExactly("メールアドレスは254文字以内で入力してください");
+    }
 }
