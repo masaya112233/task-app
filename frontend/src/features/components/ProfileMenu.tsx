@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext'
 
 // ヘッダー右側のプロフィール。押すとドロップダウンメニュー（下に開く小さなメニュー）が開く。
-// メニューの「ユーザーを追加」は、今は押すとメニューが閉じるだけ（中身の処理はまだない）
+// メニューの「ユーザーを追加」は管理者にだけ表示する
 
 type ProfileMenuProps = {
   // プロフィールに表示するメールアドレス
@@ -17,8 +17,8 @@ const focusRing =
 export function ProfileMenu({ email }: ProfileMenuProps) {
   // メニューが開いているかどうか
   const [isOpen, setIsOpen] = useState(false)
-  // ログアウトする関数（AuthProvider から受け取る）
-  const { logout } = useAuth()
+  // ログイン中のユーザーと、ログアウトする関数（AuthProvider から受け取る）
+  const { user, logout } = useAuth()
   // プロフィールとメニューを囲む部分（この外側がクリックされたらメニューを閉じるために使う）
   const containerRef = useRef<HTMLDivElement>(null)
   // プロフィールのボタン（Esc で閉じたあと、フォーカスをここに戻すために使う）
@@ -60,11 +60,6 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
       document.removeEventListener('keydown', handleKeyDown)
     }
   }, [isOpen])
-
-  // 「ユーザーを追加」を押したときの処理（今はメニューを閉じるだけ）
-  const handleItemClick = () => {
-    setIsOpen(false)
-  }
 
   // 「ログアウト」を押したとき：メニューを閉じてからログアウトする。
   // 終わると user が null になり、RequireAuth がログイン画面へ移動してくれる
@@ -111,11 +106,17 @@ export function ProfileMenu({ email }: ProfileMenuProps) {
               パスワードを変更
             </Link>
           </li>
-          <li>
-            <button type="button" onClick={handleItemClick} className={menuItemClass}>
-              ユーザーを追加
-            </button>
-          </li>
+          {user?.role === 'ADMIN' && (
+            <li>
+              <Link
+                to="/settings/users/new"
+                onClick={() => setIsOpen(false)}
+                className={menuItemClass}
+              >
+                ユーザーを追加
+              </Link>
+            </li>
+          )}
           <li>
             <button type="button" onClick={handleLogout} className={menuItemClass}>
               ログアウト

@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { userRepository } from './userRepository'
-
-// パスワードの最小の文字数（バックエンドの ChangePasswordRequest と同じ値）
-const MIN_PASSWORD_LENGTH = 8
+import { FormField } from './FormField'
+import { MIN_PASSWORD_LENGTH, userRepository } from './userRepository'
 
 // キーボード操作でフォーカスが当たったときに出す輪
 const focusRing =
@@ -96,23 +94,26 @@ export function ChangePasswordPage() {
         )}
 
         {/* autoComplete：ブラウザのパスワード管理機能に、今のパスワードか新しいパスワードかを伝える */}
-        <PasswordField
+        <FormField
           id="current-password"
           label="現在のパスワード"
+          type="password"
           autoComplete="current-password"
           value={currentPassword}
           onChange={setCurrentPassword}
         />
-        <PasswordField
+        <FormField
           id="new-password"
-          label="新しいパスワード（8文字以上）"
+          label={`新しいパスワード（${MIN_PASSWORD_LENGTH}文字以上）`}
+          type="password"
           autoComplete="new-password"
           value={newPassword}
           onChange={setNewPassword}
         />
-        <PasswordField
+        <FormField
           id="confirm-password"
           label="新しいパスワード（確認）"
+          type="password"
           autoComplete="new-password"
           value={confirmPassword}
           onChange={setConfirmPassword}
@@ -127,33 +128,5 @@ export function ChangePasswordPage() {
         </button>
       </form>
     </main>
-  )
-}
-
-type PasswordFieldProps = {
-  id: string
-  label: string
-  autoComplete: 'current-password' | 'new-password'
-  value: string
-  // 入力されたときに、新しい値を渡して呼ぶ関数
-  onChange: (value: string) => void
-}
-
-// ラベル付きのパスワード入力欄（同じ形を3回書かないように部品にしている）
-function PasswordField({ id, label, autoComplete, value, onChange }: PasswordFieldProps) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm">
-        {label}
-      </label>
-      <input
-        id={id}
-        type="password"
-        autoComplete={autoComplete}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`border-line rounded border px-3 py-2 ${focusRing}`}
-      />
-    </div>
   )
 }
