@@ -10,6 +10,8 @@ export interface TaskRepository {
   create(title: string): Promise<Task>
   // タスクのタイトルと完了状態を更新する。成功したら更新後のタスクを返し、失敗したらエラーを投げる
   update(task: Task): Promise<Task>
+  // タスクを削除する（元に戻せない）。失敗したらエラーを投げる
+  remove(id: number): Promise<void>
 }
 
 // アプリで実際に使う中身。差し替えるときはここだけを変える

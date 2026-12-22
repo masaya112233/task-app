@@ -10,54 +10,70 @@ type TaskRowProps = {
   task: Task
   // タスクを更新する関数（失敗したらエラーを投げる）
   onUpdate: (task: Task) => Promise<void>
+  // タスクを削除する関数（失敗したらエラーを投げる）
+  onRemove: (id: number) => Promise<void>
 }
 
+// 行の表示の種類。view：ふだん、edit：編集中、confirmDelete：削除の確認中
+type RowMode = 'view' | 'edit' | 'confirmDelete'
+
 // タスク一覧の1行
-// - ふだん：チェックボックス → タスク名 → 編集ボタン → 削除ボタン（削除の動きはまだない）
+// - ふだん：チェックボックス → タスク名 → 編集ボタン → 削除ボタン
 // - 編集中：チェックボックス → タスク名の入力欄 → 保存ボタン → 取消ボタン（Enter で保存、Esc で取消もできる）
-export function TaskRow({ task, onUpdate }: TaskRowProps) {
-  // 編集中（タスク名が入力欄になっている状態）かどうか
-  const [isEditing, setIsEditing] = useState(false)
+// - 削除の確認中：確認の文 → 削除ボタン → 取消ボタン（Esc で取消もできる）
+export function TaskRow({ task, onUpdate, onRemove }: TaskRowProps) {
+  // 今どの表示になっているか（編集と削除の確認が同時に出ないように、1つの state で管理する）
+  const [mode, setMode] = useState<RowMode>('view')
   // 編集の入力欄に入力中の文字
   const [draftTitle, setDraftTitle] = useState('')
-  // 更新の通信中かどうか（連打しても、二重に送らないため）
-  const [isSaving, setIsSaving] = useState(false)
-  // 更新に失敗したときのメッセージ（失敗していなければ null）
+  // 更新・削除の通信中かどうか（連打しても、二重に送らないため）
+  const [isBusy, setIsBusy] = useState(false)
+  // 更新・削除に失敗したときのメッセージ（失敗していなければ null）
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const editButtonRef = useRef<HTMLButtonElement>(null)
-  // 直前まで編集中だったかどうか（画面を開いただけのときに、編集ボタンへフォーカスを移さないため）
-  const wasEditingRef = useRef(false)
+  const deleteButtonRef = useRef<HTMLButtonElement>(null)
+  const cancelDeleteButtonRef = useRef<HTMLButtonElement>(null)
+  // 1つ前の表示（どのボタンへフォーカスを戻すかを決めるために使う）
+  const previousModeRef = useRef<RowMode>('view')
 
-  // 編集を始めたら入力欄へ、終わったら編集ボタンへフォーカスを移す（キーボードだけでも続けて操作できるように）
+  // 表示が変わったら、次に使う部品へフォーカスを移す（キーボードだけでも続けて操作できるように）
   useEffect(() => {
-    if (isEditing) {
+    if (mode === 'edit') {
       inputRef.current?.focus()
-    } else if (wasEditingRef.current) {
+    } else if (mode === 'confirmDelete') {
+      // 続けて Enter を押しても消えないように、「削除」ではなく「取消」に合わせる
+      cancelDeleteButtonRef.current?.focus()
+    } else if (previousModeRef.current === 'edit') {
       editButtonRef.current?.focus()
+    } else if (previousModeRef.current === 'confirmDelete') {
+      deleteButtonRef.current?.focus()
     }
-    wasEditingRef.current = isEditing
-  }, [isEditing])
+    previousModeRef.current = mode
+  }, [mode])
 
-  // 更新を送る共通の処理。成功したら true、失敗したらメッセージを出して false を返す
-  const save = async (updated: Task): Promise<boolean> => {
-    setIsSaving(true)
+  // 通信をする共通の処理。成功したら true、失敗したらメッセージを出して false を返す
+  const run = async (action: () => Promise<void>, fallbackMessage: string): Promise<boolean> => {
+    setIsBusy(true)
     setErrorMessage(null)
     try {
-      await onUpdate(updated)
+      await action()
       return true
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'タスクの更新に失敗しました')
+      setErrorMessage(error instanceof Error ? error.message : fallbackMessage)
       return false
     } finally {
-      setIsSaving(false)
+      setIsBusy(false)
     }
   }
 
+  // 更新を送る
+  const save = (updated: Task) => run(() => onUpdate(updated), 'タスクの更新に失敗しました')
+
   // チェックボックスを押したとき：完了と未完了を入れ替えて保存する
   const handleToggle = async () => {
-    if (isSaving) {
+    if (isBusy) {
       return
     }
     // { ...task, done: 値 }：task の中身をコピーして、done だけを変えた新しいタスクを作る
@@ -68,21 +84,21 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
   const handleEditStart = () => {
     setDraftTitle(task.title)
     setErrorMessage(null)
-    setIsEditing(true)
+    setMode('edit')
   }
 
-  // 保存せずに編集をやめる
+  // 編集や削除をやめて、ふだんの表示に戻す
   const handleCancel = () => {
-    if (isSaving) {
+    if (isBusy) {
       return
     }
     setErrorMessage(null)
-    setIsEditing(false)
+    setMode('view')
   }
 
   // 入力したタスク名を保存する。失敗したときは、入力し直さずに済むよう編集中のままにする
   const handleSave = async () => {
-    if (isSaving) {
+    if (isBusy) {
       return
     }
     const title = draftTitle.trim()
@@ -96,8 +112,22 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
       return
     }
     if (await save({ ...task, title })) {
-      setIsEditing(false)
+      setMode('view')
     }
+  }
+
+  // ゴミ箱ボタンを押したとき：すぐには消さず、確認を出す
+  const handleDeleteStart = () => {
+    setErrorMessage(null)
+    setMode('confirmDelete')
+  }
+
+  // 確認の「削除」を押したとき：削除する。成功すると一覧から取り除かれ、この行ごと消える
+  const handleDelete = async () => {
+    if (isBusy) {
+      return
+    }
+    await run(() => onRemove(task.id), 'タスクの削除に失敗しました')
   }
 
   // 入力欄でキーが押されたとき：Enter で保存、Esc で取消
@@ -119,14 +149,14 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
       type="checkbox"
       checked={task.done}
       onChange={handleToggle}
-      aria-label={isEditing ? task.title : undefined}
+      aria-label={mode === 'edit' ? task.title : undefined}
       className={`accent-accent size-[18px] shrink-0 ${focusRing}`}
     />
   )
 
   return (
     <li>
-      {isEditing ? (
+      {mode === 'edit' ? (
         <div className="flex items-center gap-3 py-2 pr-2 pl-4">
           {checkbox}
           <input
@@ -143,7 +173,7 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
             <button
               type="button"
               onClick={handleSave}
-              disabled={isSaving}
+              disabled={isBusy}
               className={`text-text-main rounded-md px-2 py-1 text-sm font-medium disabled:opacity-50 ${focusRing}`}
             >
               保存
@@ -151,7 +181,40 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
             <button
               type="button"
               onClick={handleCancel}
-              disabled={isSaving}
+              disabled={isBusy}
+              className={`text-text-sub hover:text-text-main rounded-md px-2 py-1 text-sm disabled:opacity-50 ${focusRing}`}
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      ) : mode === 'confirmDelete' ? (
+        // role="group"：確認の文とボタンがひとまとまりであることを、読み上げソフトに伝える
+        <div
+          role="group"
+          aria-label={`「${task.title}」の削除の確認`}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              handleCancel()
+            }
+          }}
+          className="flex items-center gap-3 py-2 pr-2 pl-4"
+        >
+          <p className="min-w-0 flex-1 text-[15px] break-words">「{task.title}」を削除しますか？</p>
+          <div className="flex shrink-0">
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={isBusy}
+              className={`text-error rounded-md px-2 py-1 text-sm font-medium disabled:opacity-50 ${focusRing}`}
+            >
+              削除
+            </button>
+            <button
+              ref={cancelDeleteButtonRef}
+              type="button"
+              onClick={handleCancel}
+              disabled={isBusy}
               className={`text-text-sub hover:text-text-main rounded-md px-2 py-1 text-sm disabled:opacity-50 ${focusRing}`}
             >
               取消
@@ -184,14 +247,17 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
               ref={editButtonRef}
               type="button"
               onClick={handleEditStart}
-              disabled={isSaving}
+              disabled={isBusy}
               aria-label={`「${task.title}」を編集`}
               className={`text-text-sub hover:text-text-main rounded-md p-1.5 ${focusRing}`}
             >
               <PencilIcon />
             </button>
             <button
+              ref={deleteButtonRef}
               type="button"
+              onClick={handleDeleteStart}
+              disabled={isBusy}
               aria-label={`「${task.title}」を削除`}
               className={`text-text-sub hover:text-text-main rounded-md p-1.5 ${focusRing}`}
             >
@@ -201,7 +267,7 @@ export function TaskRow({ task, onUpdate }: TaskRowProps) {
         </div>
       )}
 
-      {/* 更新に失敗したときのメッセージ（失敗したときだけ、行の下に表示） */}
+      {/* 更新・削除に失敗したときのメッセージ（失敗したときだけ、行の下に表示） */}
       {errorMessage && (
         <p role="alert" className="text-error px-4 pb-2 text-[13px]">
           ⚠ {errorMessage}

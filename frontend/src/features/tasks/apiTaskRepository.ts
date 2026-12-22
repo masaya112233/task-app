@@ -88,4 +88,9 @@ export const apiTaskRepository: TaskRepository = {
     }
     return data
   },
+
+  async remove(id) {
+    // 成功すると 204（返す中身なし）が返るので、返ってきた値は使わない
+    await requestJson(`/api/tasks/${id}`, { method: 'DELETE' }, 'タスクの削除に失敗しました')
+  },
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Task } from './task'
 import { taskRepository } from './taskRepository'
 
-// タスクの一覧の読み込み・追加・更新をまとめたカスタムフック。
+// タスクの一覧の読み込み・追加・更新・削除をまとめたカスタムフック。
 // 画面（TasksPage）は「何を表示するか」だけに集中し、データの出し入れはここで行う
 export function useTasks() {
   // タスクの一覧（読み込むまでは空）
@@ -57,5 +57,12 @@ export function useTasks() {
     setTasks((current) => current.map((t) => (t.id === updated.id ? updated : t)))
   }
 
-  return { tasks, isLoading, loadError, addTask, updateTask }
+  // タスクを削除する。成功したら、一覧からその id のタスクだけを取り除く。
+  // 失敗したらエラーをそのまま投げる
+  const removeTask = async (id: number) => {
+    await taskRepository.remove(id)
+    setTasks((current) => current.filter((t) => t.id !== id))
+  }
+
+  return { tasks, isLoading, loadError, addTask, updateTask, removeTask }
 }

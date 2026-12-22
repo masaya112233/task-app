@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react'
 import { TaskRow } from './TaskRow'
 import { useTasks } from './useTasks'
 
-// タスク画面（一覧の読み込み・追加・編集・完了の切り替えができる。タブの切り替えと削除はまだない）
+// タスク画面（一覧の読み込み・追加・編集・完了の切り替え・削除ができる。タブの切り替えはまだない）
 // データの読み書きは useTasks → TaskRepository → /api/tasks の順に行う
 // スマホ幅（767px 以下）での変更には max-md:（画面幅 768px 未満のときだけ効く）を付けている
 
@@ -15,8 +15,8 @@ const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 export function TasksPage() {
-  // タスクの一覧・読み込み中かどうか・読み込みエラー・追加する関数・更新する関数
-  const { tasks, isLoading, loadError, addTask, updateTask } = useTasks()
+  // タスクの一覧・読み込み中かどうか・読み込みエラー・追加・更新・削除する関数
+  const { tasks, isLoading, loadError, addTask, updateTask, removeTask } = useTasks()
   // 追加の入力欄に入力中の文字
   const [newTitle, setNewTitle] = useState('')
   // 追加の通信中かどうか（通信中に Enter を連打しても、二重に追加しないため）
@@ -119,7 +119,7 @@ export function TasksPage() {
           // タスク一覧。divide-y：行と行の間にだけ枠線を引く
           <ul className="divide-line divide-y">
             {tasks.map((task) => (
-              <TaskRow key={task.id} task={task} onUpdate={updateTask} />
+              <TaskRow key={task.id} task={task} onUpdate={updateTask} onRemove={removeTask} />
             ))}
           </ul>
         )}
