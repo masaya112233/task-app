@@ -56,3 +56,10 @@ jobs:
           cache: maven
       - run: echo "JWT_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: sh mvnw -B test
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build
