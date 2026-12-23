@@ -46,7 +46,8 @@
 | フロントエンド | React 19、TypeScript 7、Vite 8、React Router 8、Tailwind CSS 4 |
 | バックエンド | Java 25、Spring Boot 4.2（Spring Web MVC、Spring Data JPA、Spring Security）、Maven |
 | 認証 | JWT（HttpOnly Cookie で送受信）、リフレッシュトークン |
-| データベース | PostgreSQL 17（Docker で起動）、Flyway（テーブルの作成） |
+| データベース | PostgreSQL 17、Flyway（テーブルの作成） |
+| 実行環境 | Docker、Docker Compose、nginx（画面の配信と API への中継） |
 | テスト | フロントエンド：Vitest、React Testing Library<br>バックエンド：JUnit、Mockito、Spring Boot Test |
 | コードチェック | Oxlint（フロントエンド） |
 | 開発支援 | Claude Code（AI コーディングツール） |
@@ -70,12 +71,19 @@
 - フロントエンドのデータの読み書きは Repository インターフェースにまとめ、画面と通信の処理を分けています。
 - テーブルの変更は Flyway の SQL ファイルで管理し、どの環境でも同じテーブルを作れるようにしています。
 
+### 動かしやすく、安全なコンテナ
+
+- ビルド用と実行用のイメージを分け、実行用には動かすのに必要なものだけを入れています。
+- 外から直接つなげるのは nginx だけにし、API とデータベースのポートは開けていません。
+- バックエンドは root ではない専用のユーザーで動かし、パスワードなどはイメージに入れず、起動時に環境変数で渡しています。
+
 ## フォルダ構成
 
 フロントエンド・バックエンドとも、機能ごとにフォルダを分けています。
 
 ```text
 task-app/
+├── compose.yaml                 # 画面・API・DB をまとめて起動する設定
 ├── frontend/                    # 画面（React）
 │   └── src/
 │       ├── features/
@@ -101,6 +109,48 @@ task-app/
 
 ## 動かし方
 
+Docker だけで、画面・API・データベースをまとめて起動できます。
+
+### 1. 環境変数の設定
+
+`backend/.env` を作り、次の値を `キー=値` の形で1行ずつ書きます。このファイルは Git の管理対象外です。
+
+| キー | 説明 |
+| --- | --- |
+| `DB_USERNAME` | データベースのユーザー名（`taskapp` とする） |
+| `DB_PASSWORD` | データベースのパスワード（好きな値を英数字で決める） |
+| `ADMIN_EMAIL` | 最初に作られる管理者のメールアドレス |
+| `ADMIN_PASSWORD` | 最初に作られる管理者のパスワード（英数字で決める） |
+| `JWT_SECRET` | JWT の署名に使う秘密鍵（32バイト以上のランダムな値を Base64 にしたもの） |
+
+`JWT_SECRET` の値は、次のコマンドで作れます（Windows では Git Bash や WSL で実行）。
+
+```bash
+openssl rand -base64 32
+```
+
+### 2. 起動
+
+```bash
+docker compose --env-file backend/.env up -d --build
+```
+
+http://localhost:3000 を開き、`.env` に設定した管理者のメールアドレスとパスワードでログインします。
+初回の起動時に、テーブルと管理者のユーザーが自動で作られます。
+
+### 3. 停止
+
+```bash
+docker compose --env-file backend/.env down
+```
+
+データは残ります。データも消す場合は、最後に `-v` を付けます。
+
+## 開発用の起動方法
+
+コードの変更をすぐに確認できるように、データベースだけを Docker で動かし、バックエンドとフロントエンドは直接起動します。
+`backend/.env` は、「動かし方」の1と同じものを使います。
+
 ### 必要なもの
 
 - Java 25
@@ -111,7 +161,7 @@ Maven は、付属の Maven Wrapper（`mvnw`）が自動で用意するため、
 
 ### 1. データベースの起動
 
-`<DBのパスワード>` は、好きなパスワードに置き換えてください。
+`<DBのパスワード>` は、`.env` の `DB_PASSWORD` と同じ値に置き換えてください。
 
 ```bash
 docker run -d --name postgres-taskapp -e POSTGRES_USER=taskapp -e POSTGRES_PASSWORD=<DBのパスワード> -e POSTGRES_DB=taskapp -p 127.0.0.1:5432:5432 -v taskapp-data:/var/lib/postgresql/data postgres:17
@@ -123,25 +173,7 @@ docker run -d --name postgres-taskapp -e POSTGRES_USER=taskapp -e POSTGRES_PASSW
 docker start postgres-taskapp
 ```
 
-### 2. 環境変数の設定
-
-`backend/.env` を作り、次の値を `キー=値` の形で1行ずつ書きます。このファイルは Git の管理対象外です。
-
-| キー | 説明 |
-| --- | --- |
-| `DB_USERNAME` | データベースのユーザー名（上のコマンドの場合は `taskapp`） |
-| `DB_PASSWORD` | データベースのパスワード（1で決めたもの） |
-| `ADMIN_EMAIL` | 最初に作られる管理者のメールアドレス |
-| `ADMIN_PASSWORD` | 最初に作られる管理者のパスワード |
-| `JWT_SECRET` | JWT の署名に使う秘密鍵（32バイト以上のランダムな値を Base64 にしたもの） |
-
-`JWT_SECRET` の値は、次のコマンドで作れます（Windows では Git Bash や WSL で実行）。
-
-```bash
-openssl rand -base64 32
-```
-
-### 3. バックエンドの起動
+### 2. バックエンドの起動
 
 Windows（PowerShell）：
 
@@ -157,9 +189,7 @@ cd backend
 sh mvnw spring-boot:run
 ```
 
-初回の起動時に、テーブルと管理者のユーザーが自動で作られます。
-
-### 4. フロントエンドの起動
+### 3. フロントエンドの起動
 
 バックエンドを起動したまま、別のターミナルで実行します。
 
@@ -169,13 +199,13 @@ npm install
 npm run dev
 ```
 
-http://localhost:5173 を開き、`.env` に設定した管理者のメールアドレスとパスワードでログインします。
+http://localhost:5173 を開きます。
 
 ## テストの実行
 
 ### バックエンド
 
-データベースを使うテストがあるため、先に「動かし方」の1と2を済ませ、データベースを起動しておきます。
+データベースを使うテストがあるため、先に `backend/.env` を作り、「開発用の起動方法」の1でデータベースを起動しておきます。
 
 Windows（PowerShell）：
 
