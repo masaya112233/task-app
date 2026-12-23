@@ -16,7 +16,6 @@ services:
   backend:
     build: ./backend
     environment:
-      # コンテナの中の localhost は自分自身を指すので、接続先を db に変える
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/taskapp
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
