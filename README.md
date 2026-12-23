@@ -1,5 +1,7 @@
 # タスク管理アプリ
 
+[![CI](https://github.com/masaya112233/task-app/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/masaya112233/task-app/actions/workflows/ci.yml)
+
 ログインして、自分のタスクを登録・編集・削除し、完了したかどうかを管理できる Web アプリです。
 フロントエンドは React、バックエンドは Spring Boot で作り、パソコンでもスマートフォンでも使えます。
 
@@ -50,6 +52,7 @@
 | 実行環境 | Docker、Docker Compose、nginx（画面の配信と API への中継） |
 | テスト | フロントエンド：Vitest、React Testing Library<br>バックエンド：JUnit、Mockito、Spring Boot Test |
 | コードチェック | Oxlint（フロントエンド） |
+| CI | GitHub Actions（プッシュするたびに、テストとビルドを自動で実行） |
 | 開発支援 | Claude Code（AI コーディングツール） |
 
 ## 工夫した点
@@ -83,6 +86,7 @@
 
 ```text
 task-app/
+├── .github/workflows/           # CI の設定（GitHub Actions）
 ├── compose.yaml                 # 画面・API・DB をまとめて起動する設定
 ├── frontend/                    # 画面（React）
 │   └── src/
