@@ -12,6 +12,7 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.ws.rs.core.MediaType;
 
 import nablarch.fw.web.HttpResponse;
+import nablarch.fw.web.RestMockHttpRequest;
 import nablarch.test.core.http.RestTestSupport;
 import nablarch.test.junit5.extension.http.RestTest;
 
@@ -35,7 +36,7 @@ public class TaskActionTest {
         String sheetName = "タスクを登録できること";
 
         // 前後の空白が取り除かれて保存されることも確かめる
-        HttpResponse response = postTask(Map.of("title", "  本を返す  "));
+        HttpResponse response = sendJson(support.post("/api/tasks"), Map.of("title", "  本を返す  "));
 
         support.assertStatusCode(sheetName, HttpResponse.Status.CREATED, response);
         support.assertTableEquals(sheetName);
@@ -45,19 +46,66 @@ public class TaskActionTest {
     void タスク名が空なら登録できないこと() {
         String sheetName = "タスク名が空なら登録できないこと";
 
-        HttpResponse response = postTask(Map.of("title", ""));
+        HttpResponse response = sendJson(support.post("/api/tasks"), Map.of("title", ""));
 
         support.assertStatusCode(sheetName, HttpResponse.Status.BAD_REQUEST, response);
-        Map<String, String> error = JsonPath.read(response.getBodyString(), "$");
-        assertEquals(support.getListMap(sheetName, "expectedError"), List.of(error));
+        assertErrorMessage(sheetName, response);
         support.assertTableEquals(sheetName);
     }
 
-    private HttpResponse postTask(Map<String, String> body) {
+    @Test
+    void タスクを編集できること() {
+        String sheetName = "タスクを編集できること";
+
+        HttpResponse response = sendJson(
+                support.put("/api/tasks/101"), Map.of("title", "牛乳を2本買う", "done", true));
+
+        support.assertStatusCode(sheetName, HttpResponse.Status.OK, response);
+        support.assertTableEquals(sheetName);
+    }
+
+    @Test
+    void ほかの人のタスクは編集できないこと() {
+        String sheetName = "ほかの人のタスクは編集できないこと";
+
+        HttpResponse response = sendJson(
+                support.put("/api/tasks/104"), Map.of("title", "書き換え", "done", true));
+
+        support.assertStatusCode(sheetName, HttpResponse.Status.NOT_FOUND, response);
+        assertErrorMessage(sheetName, response);
+        support.assertTableEquals(sheetName);
+    }
+
+    @Test
+    void タスクを削除できること() {
+        String sheetName = "タスクを削除できること";
+
+        HttpResponse response = support.sendRequest(support.delete("/api/tasks/101"));
+
+        support.assertStatusCode(sheetName, HttpResponse.Status.NO_CONTENT, response);
+        support.assertTableEquals(sheetName);
+    }
+
+    @Test
+    void ほかの人のタスクは削除できないこと() {
+        String sheetName = "ほかの人のタスクは削除できないこと";
+
+        HttpResponse response = support.sendRequest(support.delete("/api/tasks/104"));
+
+        support.assertStatusCode(sheetName, HttpResponse.Status.NOT_FOUND, response);
+        assertErrorMessage(sheetName, response);
+        support.assertTableEquals(sheetName);
+    }
+
+    private HttpResponse sendJson(RestMockHttpRequest request, Map<String, Object> body) {
         return support.sendRequest(
-                support.post("/api/tasks")
-                        .setContentType(MediaType.APPLICATION_JSON)
-                        .setBody(body));
+                request.setContentType(MediaType.APPLICATION_JSON).setBody(body));
+    }
+
+    /** 返ってきたエラーメッセージを、Excel の expectedError と比べる。 */
+    private void assertErrorMessage(String sheetName, HttpResponse response) {
+        Map<String, String> error = JsonPath.read(response.getBodyString(), "$");
+        assertEquals(support.getListMap(sheetName, "expectedError"), List.of(error));
     }
 
     /** Excel の値はすべて文字列なので、JSON の値も文字列にそろえる。 */
