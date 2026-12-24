@@ -7,6 +7,9 @@
   <import file="rest-component-configuration.xml" />
   <import file="override_dev.xml" />
 
+  <!-- テスト専用の設定。後から読み込んだものが優先される -->
+  <config-file file="test.properties"/>
+
   <!-- テスティングフレームワークの設定 -->
   <import file="nablarch/test/test-data.xml"/>
   <import file="nablarch/test/test-transaction.xml"/>
