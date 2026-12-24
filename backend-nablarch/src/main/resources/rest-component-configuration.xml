@@ -76,6 +76,9 @@
         <component class="nablarch.fw.handler.GlobalErrorHandler"/>
 
         <component class="nablarch.fw.jaxrs.JaxRsResponseHandler" >
+          <property name="errorResponseBuilder">
+            <component class="com.example.common.JsonErrorResponseBuilder"/>
+          </property>
           <property name="responseFinishers">
             <list>
               <component class="nablarch.fw.jaxrs.AdoptHandlerResponseFinisher">

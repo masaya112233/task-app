@@ -1,0 +1,37 @@
+package com.example.common;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.ws.rs.core.MediaType;
+
+import nablarch.core.message.ApplicationException;
+import nablarch.fw.ExecutionContext;
+import nablarch.fw.jaxrs.ErrorResponseBuilder;
+import nablarch.fw.web.HttpRequest;
+import nablarch.fw.web.HttpResponse;
+
+public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
+    
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Override
+    public HttpResponse build(HttpRequest request, ExecutionContext context, Throwable throwable) {
+        if (throwable instanceof ApplicationException ex) {
+            String message = ex.getMessages().get(0).formatMessage();
+            return createResponse(HttpResponse.Status.BAD_REQUEST, message);
+        }
+        return super.build(request, context, throwable);
+    }
+
+    private HttpResponse createResponse(HttpResponse.Status status, String message) {
+        HttpResponse response = new HttpResponse(status.getStatusCode());
+        response.setContentType(MediaType.APPLICATION_JSON + ";charset=UTF-8");
+        try {
+            response.write(objectMapper.writeValueAsString(new ErrorResponse(message)));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("エラーの JSON を作れませんでした", ex);
+        }
+        return response;
+    }
+}
