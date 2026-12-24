@@ -11,6 +11,8 @@ import nablarch.fw.jaxrs.ErrorResponseBuilder;
 import nablarch.fw.web.HttpRequest;
 import nablarch.fw.web.HttpResponse;
 
+import com.example.tasks.TaskNotFoundException;
+
 public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
     
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -20,6 +22,9 @@ public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
         if (throwable instanceof ApplicationException ex) {
             String message = ex.getMessages().get(0).formatMessage();
             return createResponse(HttpResponse.Status.BAD_REQUEST, message);
+        }
+        if (throwable instanceof TaskNotFoundException ex) {
+            return createResponse(HttpResponse.Status.NOT_FOUND, ex.getMessage());
         }
         return super.build(request, context, throwable);
     }
