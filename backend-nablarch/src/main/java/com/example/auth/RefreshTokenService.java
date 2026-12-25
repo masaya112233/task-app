@@ -56,6 +56,12 @@ public class RefreshTokenService {
         }
     }
 
+    /** すべての端末をログインし直しにするため、ユーザーのトークンを全部消す。 */
+    public void deleteAllTokens(Long userId) {
+        UniversalDao.batchDelete(
+                UniversalDao.findAllBySqlFile(RefreshToken.class, "FIND_BY_USER_ID", Map.of("userId", userId)));
+    }
+
     private RefreshToken findValidToken(String token) {
         if (token == null) {
             throw new UnauthenticatedException();

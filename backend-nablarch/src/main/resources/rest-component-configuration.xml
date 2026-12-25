@@ -36,6 +36,7 @@
   <component name="authCookieService" class="com.example.auth.AuthCookieService">
     <property name="jwtService" ref="jwtService"/>
     <property name="accessTokenTtlSeconds" value="${jwt.accessTokenTtlSeconds}"/>
+    <property name="refreshTokenService" ref="refreshTokenService"/>
     <property name="refreshTokenTtlSeconds" value="${refreshToken.ttlSeconds}"/>
     <property name="secure" value="${cookie.secure}"/>
   </component>
@@ -127,7 +128,7 @@
 
         <!-- CSRF トークンの確認。ログインの API なども対象なので、ログインの確認とは分ける -->
         <component class="com.example.auth.CsrfTokenHandler"/>
-        
+
         <!-- ログインの確認。DB は使わないので、接続より前に置く -->
         <component class="com.example.auth.JwtAuthenticationHandler">
           <property name="jwtService" ref="jwtService"/>

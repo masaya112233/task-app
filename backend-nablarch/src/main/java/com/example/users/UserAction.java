@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
@@ -16,8 +17,12 @@ import nablarch.common.dao.UniversalDao;
 import nablarch.core.db.statement.exception.DuplicateStatementException;
 import nablarch.fw.jaxrs.EntityResponse;
 import nablarch.fw.web.HttpResponse;
+import nablarch.core.repository.SystemRepository;
+import nablarch.fw.ExecutionContext;
 
 import com.example.auth.CurrentUser;
+import com.example.auth.AuthCookieService;
+import com.example.auth.RefreshTokenService;
 
 @Path("/api/users")
 public class UserAction {
@@ -49,5 +54,26 @@ public class UserAction {
         response.setStatusCode(HttpResponse.Status.CREATED.getStatusCode());
         response.setEntity(UserResponse.from(user));
         return response;
+    }
+
+    @PUT
+    @Path("/me/password")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Valid
+    public void changePassword(ChangePasswordRequest request, ExecutionContext context) {
+        User user = CurrentUser.findUser();
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new IncorrectPasswordException();
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setUpdatedAt(LocalDateTime.now());
+        UniversalDao.update(user);
+
+        // ほかの端末はログインし直しにし、今の端末だけはログインを続けられるようにする
+        RefreshTokenService refreshTokenService = SystemRepository.get("refreshTokenService");
+        refreshTokenService.deleteAllTokens(user.getId());
+        AuthCookieService authCookieService = SystemRepository.get("authCookieService");
+        authCookieService.addLoginCookies(user, context);
     }
 }

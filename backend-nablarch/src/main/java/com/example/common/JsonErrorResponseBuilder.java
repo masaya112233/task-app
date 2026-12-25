@@ -13,10 +13,12 @@ import nablarch.fw.web.HttpResponse;
 
 import com.example.tasks.TaskNotFoundException;
 import com.example.users.EmailAlreadyExistsException;
+import com.example.users.IncorrectPasswordException;
 import com.example.auth.InvalidCredentialsException;
 import com.example.auth.UnauthenticatedException;
 import com.example.auth.InvalidCsrfTokenException;
 import com.example.auth.ForbiddenException;
+import com.example.users.IncorrectPasswordException;
 
 public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
     
@@ -45,6 +47,9 @@ public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
         }
         if (throwable instanceof ForbiddenException ex) {
             return createResponse(HttpResponse.Status.FORBIDDEN, ex.getMessage());
+        }
+        if (throwable instanceof IncorrectPasswordException ex) {
+            return createResponse(HttpResponse.Status.BAD_REQUEST, ex.getMessage());
         }
         return super.build(request, context, throwable);
     }

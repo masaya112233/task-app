@@ -5,9 +5,12 @@ import com.example.token.JwtService;
 import com.example.users.User;
 
 import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 
 import nablarch.fw.web.HttpCookie;
 import nablarch.fw.web.HttpRequest;
+import nablarch.fw.ExecutionContext;
+import nablarch.fw.web.servlet.ServletExecutionContext;
 
 import com.example.token.RandomTokenGenerator;
 
@@ -31,8 +34,19 @@ public class AuthCookieService {
     private final RandomTokenGenerator randomTokenGenerator = new RandomTokenGenerator();
 
     private JwtService jwtService;
+    private RefreshTokenService refreshTokenService;
     private int accessTokenTtlSeconds;
     private boolean secure;
+
+    /** ログインした状態にするため、アクセストークンとリフレッシュトークンの Cookie をレスポンスに付ける。 */
+    public void addLoginCookies(User user, ExecutionContext context) {
+        String refreshToken = refreshTokenService.createToken(user.getId());
+
+        // RESTful 用の Nablarch は HttpResponse の Cookie を書き出さないので、サーブレットのレスポンスに直接付ける
+        HttpServletResponse response = ((ServletExecutionContext) context).getServletResponse();
+        response.addCookie(createAccessTokenCookie(user));
+        response.addCookie(createRefreshTokenCookie(refreshToken));
+    }
 
     /** アクセストークン（JWT）を作り、それを入れた Cookie を返す。Cookie は JWT と同じ期限で消える。 */
     public Cookie createAccessTokenCookie(User user) {
@@ -83,6 +97,10 @@ public class AuthCookieService {
 
     public void setJwtService(JwtService jwtService) {
         this.jwtService = jwtService;
+    }
+
+    public void setRefreshTokenService(RefreshTokenService refreshTokenService) {
+        this.refreshTokenService = refreshTokenService;
     }
 
     public void setAccessTokenTtlSeconds(int accessTokenTtlSeconds) {
