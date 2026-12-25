@@ -4,9 +4,9 @@ import com.example.token.JwtClaims;
 import com.example.users.Role;
 import com.example.users.User;
 
-import nablarch.core.ThreadContext;
 import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
+import nablarch.core.ThreadContext;
 
 /**
  * ログイン中のユーザーの情報。1つのリクエストを処理する間だけ使える。
