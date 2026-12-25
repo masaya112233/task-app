@@ -1,2 +1,6 @@
+-- 注意：すべてのデータが消える
+DROP TABLE refresh_tokens;
+DROP TABLE tasks;
+DROP TABLE users;
 DROP TABLE CODE_PATTERN CASCADE;
 DROP TABLE CODE_NAME CASCADE;
