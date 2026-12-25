@@ -12,7 +12,10 @@ import com.auth0.jwt.exceptions.JWTVerificationException;
 
 /**
  * 中身を自由に決められる JWT の作成と確認を行う。
- * JwtService の JWT と取り違えないように、issuer は JwtService と違う値にする。
+ *
+ * <p>注意：JwtService と一緒に使うときは、issuer を必ず違う値にする。
+ * 鍵と issuer が両方同じだと、このクラスで作った JWT が JwtService の検証に通り、
+ * ログイン済みとして扱われるおそれがある。
  */
 public class CustomJwtService {
 
