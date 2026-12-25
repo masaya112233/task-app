@@ -352,6 +352,13 @@
       <version>7.2.0</version>
     </dependency>
 
+     <!-- JWT・CSRF などのトークンを扱う自作ライブラリ（../token-lib） -->
+    <dependency>
+      <groupId>com.example</groupId>
+      <artifactId>token-lib</artifactId>
+      <version>0.1.0</version>
+    </dependency>
+
     <dependency>
       <groupId>org.hibernate.validator</groupId>
       <artifactId>hibernate-validator</artifactId>
