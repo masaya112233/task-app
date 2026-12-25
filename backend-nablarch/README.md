@@ -226,7 +226,10 @@ Spring Boot 版（`npm run dev`）と切り替えるときは、先にログア�
 docker cp backend-nablarch/db/ddl/postgresql/create.sql postgres-taskapp:/tmp/create.sql
 docker exec postgres-taskapp createdb -U taskapp taskapp_nablarch_test
 docker exec postgres-taskapp psql -U taskapp -d taskapp_nablarch_test -v ON_ERROR_STOP=1 -f /tmp/create.sql
+docker exec postgres-taskapp psql -U taskapp -d taskapp_nablarch_test -c "ALTER SEQUENCE users_id_seq RESTART WITH 1000000" -c "ALTER SEQUENCE tasks_id_seq RESTART WITH 1000000"
 ```
+
+最後のコマンドは、データベースが自動で付ける ID を 1000000 から始めるためのものです。Excel の準備データでは ID を `101` のように決めているため、離しておかないと、テストを繰り返すうちに同じ ID になって失敗します。
 
 「動かし方」の2と3を済ませたターミナルで、`backend-nablarch` フォルダから実行します。
 
