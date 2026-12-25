@@ -5,6 +5,8 @@
 ログインして、自分のタスクを登録・編集・削除し、完了したかどうかを管理できる Web アプリです。
 フロントエンドは React、バックエンドは Spring Boot で作り、パソコンでもスマートフォンでも使えます。
 
+バックエンドを Nablarch で作り直した版もあります。くわしくは [Nablarch 版の README](backend-nablarch/README.md) を参照してください。
+
 ## 作った目的
 
 次の3つを学ぶために作りました。
@@ -97,18 +99,20 @@ task-app/
 │       │   ├── components/      # ヘッダーなどの共通部品
 │       │   └── api/             # API との通信の共通処理
 │       └── test/                # テストの共通設定
-└── backend/                     # API（Spring Boot）
-    ├── db/                      # 開発用のテストデータ
-    └── src/
-        ├── main/
-        │   ├── java/com/example/backend/
-        │   │   ├── auth/        # 認証、アクセス制限
-        │   │   ├── tasks/       # タスクの API
-        │   │   ├── users/       # ユーザーの API
-        │   │   └── common/      # エラー処理の共通部分
-        │   └── resources/
-        │       └── db/migration/  # テーブルを作る SQL（Flyway）
-        └── test/                # テスト
+├── backend/                     # API（Spring Boot）
+│   ├── db/                      # 開発用のテストデータ
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/example/backend/
+│       │   │   ├── auth/        # 認証、アクセス制限
+│       │   │   ├── tasks/       # タスクの API
+│       │   │   ├── users/       # ユーザーの API
+│       │   │   └── common/      # エラー処理の共通部分
+│       │   └── resources/
+│       │       └── db/migration/  # テーブルを作る SQL（Flyway）
+│       └── test/                # テスト
+├── backend-nablarch/            # API（Nablarch 版）
+└── token-lib/                   # Nablarch 版で使う自作ライブラリ
 ```
 
 ## 動かし方
