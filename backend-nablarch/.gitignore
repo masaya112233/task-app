@@ -86,7 +86,6 @@ target
 .classpath
 WebContent/META-INF/MANIFEST.MF
 work
-gsp-target/
 
 ### JetBrains template
 .idea/dataSources/
@@ -102,5 +101,3 @@ gsp-target/
 
 ### 実行すると作られるファイル ###
 *.log
-h2/db/*.mv.db
-h2/db/*.trace.db
