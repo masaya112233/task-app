@@ -36,7 +36,7 @@ public class JwtService {
                 .build();
     }
 
-    /** ユーザー ID と role を入れた JWT を作る。 */
+    /** ユーザー ID と role を入れた JWT を作る。role は指定があるときだけ入れる。 */
     public String create(JwtClaims claims) {
         Instant now = Instant.now();
 
