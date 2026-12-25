@@ -18,7 +18,8 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
     // 書き忘れた API が誰でも呼べる状態にならないように、ログイン不要のものだけを書く
     private static final Set<String> PUBLIC_APIS = Set.of(
         "POST /api/auth/login",
-        "POST /api/auth/refresh"
+        "POST /api/auth/refresh",
+        "POST /api/auth/logout"
     );
 
     private JwtService jwtService;

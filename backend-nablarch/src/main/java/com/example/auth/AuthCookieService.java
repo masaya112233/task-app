@@ -35,6 +35,16 @@ public class AuthCookieService {
         return createCookie(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_PATH, refreshTokenTtlSeconds);
     }
 
+    /** ブラウザに残っているアクセストークンを消すための Cookie を返す。 */
+    public Cookie createExpiredAccessTokenCookie() {
+        return createCookie(ACCESS_TOKEN_COOKIE, "", ACCESS_TOKEN_PATH, 0);
+    }
+
+    /** ブラウザに残っているリフレッシュトークンを消すための Cookie を返す。 */
+    public Cookie createExpiredRefreshTokenCookie() {
+        return createCookie(REFRESH_TOKEN_COOKIE, "", REFRESH_TOKEN_PATH, 0);
+    }
+
     /** リクエストの Cookie の値を返す。なければ null を返す。 */
     public static String findCookieValue(HttpRequest request, String name) {
         HttpCookie cookies = request.getCookie();

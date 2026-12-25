@@ -47,6 +47,15 @@ public class RefreshTokenService {
         return refreshToken.getUserId();
     }
 
+    /** トークンを DB から消す。ログアウトは何度行っても成功にするため、有効なトークンがなければ何もしない。 */
+    public void deleteToken(String token) {
+        try {
+            consumeToken(token);
+        } catch (UnauthenticatedException ex) {
+            // もう使えないトークンなので、消す必要がない
+        }
+    }
+
     private RefreshToken findValidToken(String token) {
         if (token == null) {
             throw new UnauthenticatedException();

@@ -57,6 +57,19 @@ public class AuthAction {
         return UserResponse.from(user);
     }
 
+    @POST
+    @Path("/logout")
+    public void logout(HttpRequest request, ExecutionContext context) {
+        String token = AuthCookieService.findCookieValue(request, AuthCookieService.REFRESH_TOKEN_COOKIE);
+        RefreshTokenService refreshTokenService = SystemRepository.get("refreshTokenService");
+        refreshTokenService.deleteToken(token);
+
+        AuthCookieService authCookieService = SystemRepository.get("authCookieService");
+        HttpServletResponse response = ((ServletExecutionContext) context).getServletResponse();
+        response.addCookie(authCookieService.createExpiredAccessTokenCookie());
+        response.addCookie(authCookieService.createExpiredRefreshTokenCookie());
+    }
+
     @GET
     @Path("/me")
     @Produces(MediaType.APPLICATION_JSON)
