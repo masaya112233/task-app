@@ -10,6 +10,7 @@ import com.example.users.UserResponse;
 
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -40,6 +41,18 @@ public class AuthAction {
                 .addCookie(authCookieService.createAccessTokenCookie(user));
 
         return UserResponse.from(user);
+    }
+
+    @GET
+    @Path("/me")
+    @Produces(MediaType.APPLICATION_JSON)
+    public UserResponse getCurrentUser() {
+        try {
+            return UserResponse.from(UniversalDao.findById(User.class, CurrentUser.getId()));
+        } catch (NoDataException ex) {
+            // JWT は正しくても、ユーザーが削除されていることがある
+            throw new UnauthenticatedException();
+        }
     }
 
     /**

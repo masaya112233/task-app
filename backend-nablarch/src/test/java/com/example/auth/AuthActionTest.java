@@ -84,6 +84,28 @@ class AuthActionTest {
         assertEquals(support.getListMap(sheetName, "expectedError"), List.of(readBody(response)));
     }
 
+    @Test
+    void ログイン中のユーザーの情報を取得できること() {
+        HttpResponse response = getCurrentUser(101);
+
+        support.assertStatusCode("200 になること", HttpResponse.Status.OK, response);
+        assertEquals(
+                Map.of("id", "101", "email", "user1@example.com", "role", "USER"),
+                readBody(response));
+    }
+
+    @Test
+    void 削除されたユーザーのJWTなら401になること() {
+        HttpResponse response = getCurrentUser(999);
+
+        support.assertStatusCode("401 になること", HttpResponse.Status.UNAUTHORIZED, response);
+        assertEquals(Map.of("message", "ログインしていません"), readBody(response));
+    }
+
+    private HttpResponse getCurrentUser(long userId) {
+        return support.sendRequest(TestLogin.as(userId, support.get("/api/auth/me")));
+    }
+
     private HttpResponse login(String email, String password) {
         return support.sendRequest(
                 support.post("/api/auth/login")

@@ -10,6 +10,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import com.example.auth.TestLogin;
 import com.jayway.jsonpath.JsonPath;
 
 import jakarta.ws.rs.core.MediaType;
@@ -69,7 +70,7 @@ class UserActionTest {
 
     private HttpResponse postUser(String email, String password) {
         return support.sendRequest(
-                support.post("/api/users")
+                TestLogin.as(1, support.post("/api/users"))
                         .setContentType(MediaType.APPLICATION_JSON)
                         .setBody(Map.of("email", email, "password", password)));
     }

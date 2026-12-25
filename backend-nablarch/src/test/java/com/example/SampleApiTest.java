@@ -1,5 +1,6 @@
 package com.example;
 
+import com.example.auth.TestLogin;
 import nablarch.fw.web.HttpResponse;
 import nablarch.test.core.http.RestTestSupport;
 import nablarch.test.junit5.extension.http.RestTest;
@@ -27,7 +28,7 @@ class SampleApiTest {
     @Test
     void testFindJson() throws JSONException {
         String message = "ユーザー一覧取得（JSON）";
-        HttpResponse response = support.sendRequest(support.get("/find/json"));
+        HttpResponse response = support.sendRequest(TestLogin.as(1, support.get("/find/json")));
         support.assertStatusCode(message, HttpResponse.Status.OK, response);
         JSONAssert.assertEquals(message, "["
                         + "{\"userId\": 1,\"kanjiName\": \"名部楽太郎\",\"kanaName\": \"なぶらくたろう\"},"
@@ -43,7 +44,7 @@ class SampleApiTest {
     @Test
     void testFindXml() {
         String message = "ユーザー一覧取得（XML）";
-        HttpResponse response = support.sendRequest(support.get("/find/xml"));
+        HttpResponse response = support.sendRequest(TestLogin.as(1, support.get("/find/xml")));
         support.assertStatusCode(message, HttpResponse.Status.OK, response);
         assertThat(response.getBodyString()
                 , isSimilarTo("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"

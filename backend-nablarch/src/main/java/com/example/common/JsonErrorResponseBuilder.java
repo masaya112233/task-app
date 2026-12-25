@@ -14,6 +14,7 @@ import nablarch.fw.web.HttpResponse;
 import com.example.tasks.TaskNotFoundException;
 import com.example.users.EmailAlreadyExistsException;
 import com.example.auth.InvalidCredentialsException;
+import com.example.auth.UnauthenticatedException;
 
 public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
     
@@ -32,6 +33,9 @@ public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
             return createResponse(HttpResponse.Status.CONFLICT, ex.getMessage());
         }
         if (throwable instanceof InvalidCredentialsException ex) {
+            return createResponse(HttpResponse.Status.UNAUTHORIZED, ex.getMessage());
+        }
+        if (throwable instanceof UnauthenticatedException ex) {
             return createResponse(HttpResponse.Status.UNAUTHORIZED, ex.getMessage());
         }
         return super.build(request, context, throwable);

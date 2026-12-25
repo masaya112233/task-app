@@ -1,13 +1,13 @@
 package com.example.auth;
 
+import nablarch.core.ThreadContext;
+
 public final class CurrentUser {
-    
-    private static final Long TEMPORARY_USER_ID = 1L;
 
     private CurrentUser() {
     }
 
     public static Long getId() {
-        return TEMPORARY_USER_ID;
+        return Long.valueOf(ThreadContext.getUserId());
     }
 }

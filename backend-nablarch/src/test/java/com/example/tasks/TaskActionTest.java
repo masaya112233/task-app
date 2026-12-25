@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.example.auth.TestLogin;
 import com.jayway.jsonpath.JsonPath;
 
 import jakarta.ws.rs.core.MediaType;
@@ -25,7 +26,7 @@ public class TaskActionTest {
     void 自分のタスクを新しい順に取得できること() {
         String sheetName = "自分のタスクを新しい順に取得できること";
 
-        HttpResponse response = support.sendRequest(support.get("/api/tasks"));
+        HttpResponse response = send(support.get("/api/tasks"));
 
         support.assertStatusCode(sheetName, HttpResponse.Status.OK, response);
         assertEquals(support.getListMap(sheetName, "expectedTasks"), toTextRows(response));
@@ -80,7 +81,7 @@ public class TaskActionTest {
     void タスクを削除できること() {
         String sheetName = "タスクを削除できること";
 
-        HttpResponse response = support.sendRequest(support.delete("/api/tasks/101"));
+        HttpResponse response = send(support.delete("/api/tasks/101"));
 
         support.assertStatusCode(sheetName, HttpResponse.Status.NO_CONTENT, response);
         support.assertTableEquals(sheetName);
@@ -90,7 +91,7 @@ public class TaskActionTest {
     void ほかの人のタスクは削除できないこと() {
         String sheetName = "ほかの人のタスクは削除できないこと";
 
-        HttpResponse response = support.sendRequest(support.delete("/api/tasks/104"));
+        HttpResponse response = send(support.delete("/api/tasks/104"));
 
         support.assertStatusCode(sheetName, HttpResponse.Status.NOT_FOUND, response);
         assertErrorMessage(sheetName, response);
@@ -98,8 +99,12 @@ public class TaskActionTest {
     }
 
     private HttpResponse sendJson(RestMockHttpRequest request, Map<String, Object> body) {
-        return support.sendRequest(
-                request.setContentType(MediaType.APPLICATION_JSON).setBody(body));
+        return send(request.setContentType(MediaType.APPLICATION_JSON).setBody(body));
+    }
+
+    /** ユーザー1でログインした状態で送る。 */
+    private HttpResponse send(RestMockHttpRequest request) {
+        return support.sendRequest(TestLogin.as(1, request));
     }
 
     /** 返ってきたエラーメッセージを、Excel の expectedError と比べる。 */
