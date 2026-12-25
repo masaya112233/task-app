@@ -92,6 +92,9 @@
           <property name="errorResponseBuilder">
             <component class="com.example.common.JsonErrorResponseBuilder"/>
           </property>
+          <property name="errorLogWriter">
+            <component class="com.example.common.ServerErrorLogWriter"/>
+          </property>
           <property name="responseFinishers">
             <list>
               <component class="nablarch.fw.jaxrs.AdoptHandlerResponseFinisher">
