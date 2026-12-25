@@ -404,13 +404,6 @@
 
     <!-- ================ここから任意で使用するアサートライブラリの設定================ -->
     <!--  TODO PJ要件に合わせてアサートライブラリを選定してください。  -->
-    <!--  JSONをアサートするライブラリ  -->
-    <dependency>
-      <groupId>org.skyscreamer</groupId>
-      <artifactId>jsonassert</artifactId>
-      <version>1.5.3</version>
-      <scope>test</scope>
-    </dependency>
     <!--  JSONPath形式でのアサートに使用するライブラリ  -->
     <dependency>
       <groupId>com.jayway.jsonpath</groupId>
@@ -419,19 +412,6 @@
       <scope>test</scope>
     </dependency>
 
-    <!--  XMLをアサートするライブラリ  -->
-    <dependency>
-      <groupId>org.xmlunit</groupId>
-      <artifactId>xmlunit-core</artifactId>
-      <version>2.10.0</version>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.xmlunit</groupId>
-      <artifactId>xmlunit-matchers</artifactId>
-      <version>2.10.0</version>
-      <scope>test</scope>
-    </dependency>
     <!-- ================ここまで任意で使用するツールの設定================ -->
 
   </dependencies>
