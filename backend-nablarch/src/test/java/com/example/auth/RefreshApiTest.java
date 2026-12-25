@@ -66,13 +66,13 @@ class RefreshApiTest {
 
     @Test
     void Cookieがなければ401になること() {
-        assertUnauthorized(support.sendRequest(support.post("/api/auth/refresh")));
+        assertUnauthorized(support.sendRequest(TestCsrf.withToken(support.post("/api/auth/refresh"))));
     }
 
     private HttpResponse refresh(String token) {
         RestMockHttpRequest request = support.post("/api/auth/refresh");
         request.getHeaderMap().put("Cookie", "refresh_token=" + token);
-        return support.sendRequest(request);
+        return support.sendRequest(TestCsrf.withToken(request));
     }
 
     private void assertUnauthorized(HttpResponse response) {

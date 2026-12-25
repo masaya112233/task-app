@@ -125,6 +125,9 @@
 
         <component class="nablarch.fw.jaxrs.JaxRsAccessLogHandler"/>
 
+        <!-- CSRF トークンの確認。ログインの API なども対象なので、ログインの確認とは分ける -->
+        <component class="com.example.auth.CsrfTokenHandler"/>
+        
         <!-- ログインの確認。DB は使わないので、接続より前に置く -->
         <component class="com.example.auth.JwtAuthenticationHandler">
           <property name="jwtService" ref="jwtService"/>

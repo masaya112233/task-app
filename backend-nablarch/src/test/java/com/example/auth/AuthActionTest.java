@@ -139,7 +139,7 @@ class AuthActionTest {
 
     private HttpResponse login(String email, String password) {
         return support.sendRequest(
-                support.post("/api/auth/login")
+                TestCsrf.withToken(support.post("/api/auth/login"))
                         .setContentType(MediaType.APPLICATION_JSON)
                         .setBody(Map.of("email", email, "password", password)));
     }

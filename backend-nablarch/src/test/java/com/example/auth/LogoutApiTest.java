@@ -43,7 +43,7 @@ class LogoutApiTest {
 
     @Test
     void ログインしていなくても成功すること() {
-        HttpResponse response = support.sendRequest(support.post("/api/auth/logout"));
+        HttpResponse response = support.sendRequest(TestCsrf.withToken(support.post("/api/auth/logout")));
 
         support.assertStatusCode("204 になること", HttpResponse.Status.NO_CONTENT, response);
     }
@@ -51,7 +51,7 @@ class LogoutApiTest {
     private HttpResponse logout(String token) {
         RestMockHttpRequest request = support.post("/api/auth/logout");
         request.getHeaderMap().put("Cookie", "refresh_token=" + token);
-        return support.sendRequest(request);
+        return support.sendRequest(TestCsrf.withToken(request));
     }
 
     /** ブラウザは、名前と path が同じで期限が 0 秒の Cookie を受け取ると、持っている Cookie を消す。 */

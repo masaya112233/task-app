@@ -15,6 +15,7 @@ import com.example.tasks.TaskNotFoundException;
 import com.example.users.EmailAlreadyExistsException;
 import com.example.auth.InvalidCredentialsException;
 import com.example.auth.UnauthenticatedException;
+import com.example.auth.InvalidCsrfTokenException;
 
 public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
     
@@ -37,6 +38,9 @@ public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
         }
         if (throwable instanceof UnauthenticatedException ex) {
             return createResponse(HttpResponse.Status.UNAUTHORIZED, ex.getMessage());
+        }
+        if (throwable instanceof InvalidCsrfTokenException ex) {
+            return createResponse(HttpResponse.Status.FORBIDDEN, ex.getMessage());
         }
         return super.build(request, context, throwable);
     }

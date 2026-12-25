@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.example.auth.TestCsrf;
 import com.example.auth.TestLogin;
 import com.jayway.jsonpath.JsonPath;
 
@@ -104,7 +105,7 @@ public class TaskActionTest {
 
     /** ユーザー1でログインした状態で送る。 */
     private HttpResponse send(RestMockHttpRequest request) {
-        return support.sendRequest(TestLogin.as(1, request));
+        return support.sendRequest(TestCsrf.withToken(TestLogin.as(1, request)));
     }
 
     /** 返ってきたエラーメッセージを、Excel の expectedError と比べる。 */
