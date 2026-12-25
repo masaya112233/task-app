@@ -17,6 +17,8 @@ import nablarch.core.db.statement.exception.DuplicateStatementException;
 import nablarch.fw.jaxrs.EntityResponse;
 import nablarch.fw.web.HttpResponse;
 
+import com.example.auth.CurrentUser;
+
 @Path("/api/users")
 public class UserAction {
     
@@ -27,6 +29,7 @@ public class UserAction {
     @Produces(MediaType.APPLICATION_JSON)
     @Valid
     public EntityResponse<UserResponse> createUser(CreateUserRequest request) {
+        CurrentUser.requireAdmin();
         LocalDateTime now = LocalDateTime.now();
 
         User user = new User();

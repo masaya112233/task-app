@@ -1,6 +1,7 @@
 package com.example.users;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -12,10 +13,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.example.auth.TestCsrf;
 import com.example.auth.TestLogin;
+import com.example.auth.TestTransaction;
 import com.jayway.jsonpath.JsonPath;
 
 import jakarta.ws.rs.core.MediaType;
 
+import nablarch.common.dao.UniversalDao;
 import nablarch.core.db.connection.AppDbConnection;
 import nablarch.core.db.transaction.SimpleDbTransactionExecutor;
 import nablarch.core.db.transaction.SimpleDbTransactionManager;
@@ -69,9 +72,33 @@ class UserActionTest {
         support.assertTableEquals(sheetName);
     }
 
+    @Test
+    void 管理者でなければ登録できないこと() {
+        assertForbidden(postUserAs("USER", "new@example.com", "password123"));
+    }
+
+    @Test
+    void JWTにroleがなければ登録できないこと() {
+        assertForbidden(postUserAs(null, "new@example.com", "password123"));
+    }
+
+    private void assertForbidden(HttpResponse response) {
+        support.assertStatusCode("403 になること", HttpResponse.Status.FORBIDDEN, response);
+        assertEquals("{\"message\":\"この操作を行う権限がありません\"}", response.getBodyString());
+
+        List<String> emails = TestTransaction.execute(() -> UniversalDao.findAll(User.class).stream()
+                .map(User::getEmail)
+                .toList());
+        assertFalse(emails.contains("new@example.com"));
+    }
+
     private HttpResponse postUser(String email, String password) {
+        return postUserAs("ADMIN", email, password);
+    }
+
+    private HttpResponse postUserAs(String role, String email, String password) {
         return support.sendRequest(
-                TestCsrf.withToken(TestLogin.as(1, support.post("/api/users")))
+                TestCsrf.withToken(TestLogin.withRole(1, role, support.post("/api/users")))
                         .setContentType(MediaType.APPLICATION_JSON)
                         .setBody(Map.of("email", email, "password", password)));
     }

@@ -13,8 +13,13 @@ public final class TestLogin {
     }
 
     public static RestMockHttpRequest as(long userId, RestMockHttpRequest request) {
+        return withRole(userId, "USER", request);
+    }
+
+    /** role が null なら、role の入っていない JWT になる。 */
+    public static RestMockHttpRequest withRole(long userId, String role, RestMockHttpRequest request) {
         JwtService jwtService = SystemRepository.get("jwtService");
-        return withToken(jwtService.create(new JwtClaims(userId, "USER")), request);
+        return withToken(jwtService.create(new JwtClaims(userId, role)), request);
     }
 
     /** RestMockHttpRequest の setCookie は値を { } で囲んで送ってしまうので、ヘッダーに直接書く。 */

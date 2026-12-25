@@ -6,7 +6,6 @@ import com.example.token.InvalidJwtException;
 import com.example.token.JwtClaims;
 import com.example.token.JwtService;
 
-import nablarch.core.ThreadContext;
 import nablarch.fw.ExecutionContext;
 import nablarch.fw.web.HttpRequest;
 import nablarch.fw.web.HttpRequestHandler;
@@ -28,8 +27,7 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
     @Override
     public HttpResponse handle(HttpRequest request, ExecutionContext context) {
         if (!isPublic(request)) {
-            JwtClaims claims = verifyAccessToken(request);
-            ThreadContext.setUserId(String.valueOf(claims.userId()));
+            CurrentUser.set(verifyAccessToken(request));
         }
 
         return context.handleNext(request);
