@@ -26,6 +26,13 @@
   <config-file file="common.properties"/>
   <config-file file="env.properties"/>
 
+  <!-- JWT の作成と確認 -->
+  <component name="jwtService" class="com.example.auth.JwtServiceFactory">
+    <property name="secret" value="${jwt.secret}"/>
+    <property name="issuer" value="${jwt.issuer}"/>
+    <property name="ttlSeconds" value="${jwt.accessTokenTtlSeconds}"/>
+  </component>
+
   <!-- データベース設定 -->
   <!--
   下記設定ファイルを使用することで、JNDIを用いてコネクションがルックアップされる
