@@ -352,6 +352,12 @@
       <version>7.2.0</version>
     </dependency>
 
+    <!-- Cookie を作るために使う。実行時はサーバー（Jetty）が持っているので provided にする -->
+    <dependency>
+      <groupId>jakarta.servlet</groupId>
+      <artifactId>jakarta.servlet-api</artifactId>
+      <scope>provided</scope>
+    </dependency>
     <!-- JWT・CSRF などのトークンを扱う自作ライブラリ（../token-lib） -->
     <dependency>
       <groupId>com.example</groupId>

@@ -17,6 +17,9 @@ import jakarta.ws.rs.core.MediaType;
 
 import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
+import nablarch.core.repository.SystemRepository;
+import nablarch.fw.ExecutionContext;
+import nablarch.fw.web.servlet.ServletExecutionContext;
 
 @Path("/api/auth")
 public class AuthAction {
@@ -28,8 +31,13 @@ public class AuthAction {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     @Valid
-    public UserResponse login(LoginRequest request) {
+    public UserResponse login(LoginRequest request, ExecutionContext context) {
         User user = findUserByCredentials(request);
+
+        // RESTful 用の Nablarch は HttpResponse の Cookie を書き出さないので、サーブレットのレスポンスに直接付ける
+        AuthCookieService authCookieService = SystemRepository.get("authCookieService");
+        ((ServletExecutionContext) context).getServletResponse()
+                .addCookie(authCookieService.createAccessTokenCookie(user));
 
         return UserResponse.from(user);
     }

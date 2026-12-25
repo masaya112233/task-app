@@ -32,6 +32,12 @@
     <property name="issuer" value="${jwt.issuer}"/>
     <property name="ttlSeconds" value="${jwt.accessTokenTtlSeconds}"/>
   </component>
+   <!-- ログインに使う Cookie -->
+  <component name="authCookieService" class="com.example.auth.AuthCookieService">
+    <property name="jwtService" ref="jwtService"/>
+    <property name="accessTokenTtlSeconds" value="${jwt.accessTokenTtlSeconds}"/>
+    <property name="secure" value="${cookie.secure}"/>
+  </component>
 
   <!-- データベース設定 -->
   <!--
