@@ -8,7 +8,6 @@ import com.example.token.JwtService;
 
 import nablarch.core.ThreadContext;
 import nablarch.fw.ExecutionContext;
-import nablarch.fw.web.HttpCookie;
 import nablarch.fw.web.HttpRequest;
 import nablarch.fw.web.HttpRequestHandler;
 import nablarch.fw.web.HttpResponse;
@@ -17,7 +16,10 @@ import nablarch.fw.web.HttpResponse;
 public class JwtAuthenticationHandler implements HttpRequestHandler{
 
     // 書き忘れた API が誰でも呼べる状態にならないように、ログイン不要のものだけを書く
-    private static final Set<String> PUBLIC_APIS = Set.of("POST /api/auth/login");
+    private static final Set<String> PUBLIC_APIS = Set.of(
+        "POST /api/auth/login",
+        "POST /api/auth/refresh"
+    );
 
     private JwtService jwtService;
 
@@ -36,8 +38,7 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
     }
 
     private JwtClaims verifyAccessToken(HttpRequest request) {
-        HttpCookie cookies = request.getCookie();
-        String token = cookies == null ? null : cookies.get(AuthCookieService.ACCESS_TOKEN_COOKIE);
+        String token = AuthCookieService.findCookieValue(request, AuthCookieService.ACCESS_TOKEN_COOKIE);
         try {
             // token が null（Cookie がない）ときも、InvalidJwtException になる
             return jwtService.verify(token);

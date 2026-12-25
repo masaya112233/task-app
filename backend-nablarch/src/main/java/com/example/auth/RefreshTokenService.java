@@ -1,13 +1,15 @@
 package com.example.auth;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 import com.example.token.RandomTokenGenerator;
 import com.example.token.TokenHasher;
 
+import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
 
-/** リフレッシュトークンの発行を行う。 */
+/** リフレッシュトークンの発行と確認を行う。 */
 public class RefreshTokenService {
     
     private final RandomTokenGenerator randomTokenGenerator = new RandomTokenGenerator();
@@ -28,6 +30,35 @@ public class RefreshTokenService {
         UniversalDao.insert(refreshToken);
 
         return token;
+    }
+
+    /**
+     * 有効なトークンか確かめて DB から消し、持ち主のユーザー ID を返す。
+     * 消すのは、同じトークンを二度使えないようにするため。
+     */
+    public Long consumeToken(String token) {
+        RefreshToken refreshToken = findValidToken(token);
+
+        // 同じトークンが同時に届いたときは、先に消したほうだけを成功にする
+        if (UniversalDao.delete(refreshToken) == 0) {
+            throw new UnauthenticatedException();
+        }
+
+        return refreshToken.getUserId();
+    }
+
+    private RefreshToken findValidToken(String token) {
+        if (token == null) {
+            throw new UnauthenticatedException();
+        }
+        try {
+            return UniversalDao.findBySqlFile(
+                    RefreshToken.class,
+                    "FIND_VALID_BY_TOKEN_HASH",
+                    Map.of("tokenHash", tokenHasher.hash(token), "now", LocalDateTime.now()));
+        } catch (NoDataException ex) {
+            throw new UnauthenticatedException();
+        }
     }
 
     public void setTtlSeconds(int ttlSeconds) {

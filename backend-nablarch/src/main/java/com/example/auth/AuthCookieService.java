@@ -6,6 +6,9 @@ import com.example.users.User;
 
 import jakarta.servlet.http.Cookie;
 
+import nablarch.fw.web.HttpCookie;
+import nablarch.fw.web.HttpRequest;
+
 public class AuthCookieService {
 
     public static final String REFRESH_TOKEN_COOKIE = "refresh_token";
@@ -30,6 +33,12 @@ public class AuthCookieService {
     /** リフレッシュトークンを入れた Cookie を返す。 */
     public Cookie createRefreshTokenCookie(String token) {
         return createCookie(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_PATH, refreshTokenTtlSeconds);
+    }
+
+    /** リクエストの Cookie の値を返す。なければ null を返す。 */
+    public static String findCookieValue(HttpRequest request, String name) {
+        HttpCookie cookies = request.getCookie();
+        return cookies == null ? null : cookies.get(name);
     }
 
     private Cookie createCookie(String name, String value, String path, int maxAge) {

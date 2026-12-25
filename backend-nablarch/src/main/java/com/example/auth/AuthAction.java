@@ -22,6 +22,7 @@ import nablarch.common.dao.UniversalDao;
 import nablarch.core.repository.SystemRepository;
 import nablarch.fw.ExecutionContext;
 import nablarch.fw.web.servlet.ServletExecutionContext;
+import nablarch.fw.web.HttpRequest;
 
 @Path("/api/auth")
 public class AuthAction {
@@ -36,6 +37,21 @@ public class AuthAction {
     public UserResponse login(LoginRequest request, ExecutionContext context) {
         User user = findUserByCredentials(request);
 
+        addLoginCookies(user, context);
+
+        return UserResponse.from(user);
+    }
+
+    @POST
+    @Path("/refresh")
+    @Produces(MediaType.APPLICATION_JSON)
+    public UserResponse refreshTokens(HttpRequest request, ExecutionContext context) {
+        String token = AuthCookieService.findCookieValue(request, AuthCookieService.REFRESH_TOKEN_COOKIE);
+        RefreshTokenService refreshTokenService = SystemRepository.get("refreshTokenService");
+        Long userId = refreshTokenService.consumeToken(token);
+
+        // ユーザーを消すとトークンも消えるので、トークンがあればユーザーは必ずいる
+        User user = UniversalDao.findById(User.class, userId);
         addLoginCookies(user, context);
 
         return UserResponse.from(user);
