@@ -8,7 +8,10 @@ import nablarch.core.ThreadContext;
 import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
 
-/** ログイン中のユーザーの情報。1つのリクエストを処理する間だけ使える。 */
+/**
+ * ログイン中のユーザーの情報。1つのリクエストを処理する間だけ使える。
+ * どの API からも引数で渡さずに使えるように、JwtAuthenticationHandler が最初に入れておく。
+ */
 public final class CurrentUser {
 
     private static final String ROLE_KEY = "currentUserRole";
@@ -16,16 +19,18 @@ public final class CurrentUser {
     private CurrentUser() {
     }
 
+    /** JWT から取り出した情報を入れる。ほかの処理から書き換えられないように、同じパッケージからだけ呼べるようにする。 */
     static void set(JwtClaims claims) {
         ThreadContext.setUserId(String.valueOf(claims.userId()));
         ThreadContext.setObject(ROLE_KEY, claims.role());
     }
 
+    /** ログイン中のユーザーの ID を返す。 */
     public static Long getId() {
         return Long.valueOf(ThreadContext.getUserId());
     }
 
-    /** DB からユーザーを探す。 */
+    /** ログイン中のユーザーを DB から探す。ID だけで足りるときは、DB を使わない getId を使う。 */
     public static User findUser() {
         try {
             return UniversalDao.findById(User.class, getId());
@@ -35,7 +40,10 @@ public final class CurrentUser {
         }
     }
 
-    /** 管理者でなければ 403 にする。 */
+    /**
+     * 管理者でなければ 403 にする。
+     * ハンドラで URL ごとに確かめると、書き忘れた API を誰でも使えてしまうので、API の処理の最初に呼ぶ。
+     */
     public static void requireAdmin() {
         if (!Role.ADMIN.name().equals(ThreadContext.getObject(ROLE_KEY))) {
             throw new ForbiddenException();

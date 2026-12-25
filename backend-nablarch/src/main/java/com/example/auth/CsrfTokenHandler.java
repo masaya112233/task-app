@@ -9,7 +9,11 @@ import nablarch.fw.web.HttpRequest;
 import nablarch.fw.web.HttpRequestHandler;
 import nablarch.fw.web.HttpResponse;
 
-/** 別のサイトから勝手に送られたリクエストを防ぐため、Cookie とヘッダーの CSRF トークンが違えば 403 にする。 */
+/**
+ * データを変えるリクエストの CSRF トークンを確かめ、正しくなければ 403 にする。
+ * Cookie はブラウザが自動で送るので、Cookie だけでは、別のサイトから勝手に送られたリクエストと見分けられない。
+ * 別のサイトからは Cookie の値を読めず、同じ値をヘッダーに入れられないことを利用して見分ける。
+ */
 public class CsrfTokenHandler implements HttpRequestHandler {
     
     // フロントが送る名前なので、変えるときはフロントの csrf.ts も合わせる
@@ -20,6 +24,7 @@ public class CsrfTokenHandler implements HttpRequestHandler {
 
     private final CsrfTokenVerifier csrfTokenVerifier = new CsrfTokenVerifier();
 
+    /** データを変えるリクエストだけ CSRF トークンを確かめ、問題がなければ次の処理に進む。 */
     @Override
     public HttpResponse handle(HttpRequest request, ExecutionContext context) {
         if (!SAFE_METHODS.contains(request.getMethod())) {
@@ -29,6 +34,7 @@ public class CsrfTokenHandler implements HttpRequestHandler {
         return context.handleNext(request);
     }
 
+    /** Cookie とヘッダーのトークンを比べ、違うときや、どちらかがないときは 403 にする。 */
     private void verifyCsrfToken(HttpRequest request) {
         String cookieToken = AuthCookieService.findCookieValue(request, AuthCookieService.CSRF_TOKEN_COOKIE);
         String headerToken = request.getHeader(CSRF_TOKEN_HEADER);

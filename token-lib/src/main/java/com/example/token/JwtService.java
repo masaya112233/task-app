@@ -10,7 +10,10 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 
-/** JWT の作成と確認を行う。 */
+/**
+ * ログインに使う JWT の作成と確認を行う。
+ * 署名があるので、中身を書き換えられても気づける。ただし中身は誰でも読めるので、秘密の情報は入れない。
+ */
 public class JwtService {
     
     // HS256 では、鍵が 32 バイト（256 ビット）より短いと安全でない
@@ -21,6 +24,7 @@ public class JwtService {
     private final Duration ttl;
     private final JWTVerifier verifier;
 
+    /** JWT の署名に使う秘密鍵、発行者、有効期間を受け取る。鍵が短すぎれば、使い始める前に気づけるように例外を投げる。 */
     public JwtService(byte[] secret, String issuer, Duration ttl) {
         if (secret.length < MIN_SECRET_BYTES) {
             throw new IllegalArgumentException("秘密鍵は32バイト以上にしてください");

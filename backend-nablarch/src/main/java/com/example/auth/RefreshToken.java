@@ -9,7 +9,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** リフレッシュトークン。DB の中身が漏れても使われないように、元の値ではなくハッシュ値を保存する。 */
+/**
+ * refresh_tokens テーブルの1行。
+ * DB の中身が漏れてもログインに使われないように、元の値ではなくハッシュ値を保存する。
+ */
 @Entity
 @Table(name = "refresh_tokens")
 public class RefreshToken {

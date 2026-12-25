@@ -27,6 +27,7 @@ public class CustomJwtService {
     private final Duration ttl;
     private final JWTVerifier verifier;
 
+    /** JWT の署名に使う秘密鍵、発行者、有効期間を受け取る。鍵が短すぎれば、使い始める前に気づけるように例外を投げる。 */
     public CustomJwtService(byte[] secret, String issuer, Duration ttl) {
         if (secret.length < MIN_SECRET_BYTES) {
             throw new IllegalArgumentException("秘密鍵は32バイト以上にしてください");

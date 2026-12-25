@@ -3,7 +3,10 @@ package com.example.token;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** 推測できないランダムなトークンを作る。 */
+/**
+ * 推測できないランダムなトークンを作る。
+ * 普通の Random は次の値を予測できるので、セキュリティ用の SecureRandom を使う。
+ */
 public class RandomTokenGenerator {
     
     // 32 バイト（256 ビット）あれば、総当たりで当てられる心配はない

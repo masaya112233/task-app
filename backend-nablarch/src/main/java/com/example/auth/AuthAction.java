@@ -24,11 +24,19 @@ import nablarch.fw.ExecutionContext;
 import nablarch.fw.web.servlet.ServletExecutionContext;
 import nablarch.fw.web.HttpRequest;
 
+/**
+ * ログイン・ログアウトなど、認証の API。
+ * トークンの保存は RefreshTokenService、Cookie の作成は AuthCookieService に任せ、ここでは処理の流れだけを書く。
+ */
 @Path("/api/auth")
 public class AuthAction {
     
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
+    /**
+     * メールアドレスとパスワードを確かめ、トークンの Cookie を付けてログインした状態にする。
+     * 画面でメールアドレスや権限を使えるように、ユーザーの情報も返す。
+     */
     @POST
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -43,6 +51,10 @@ public class AuthAction {
         return UserResponse.from(user);
     }
 
+    /**
+     * リフレッシュトークンを確かめ、2つのトークンを新しいものに取り替える。
+     * アクセストークンの期限は短いので、切れてもパスワードを入力し直さずに使い続けられるようにする。
+     */
     @POST
     @Path("/refresh")
     @Produces(MediaType.APPLICATION_JSON)
@@ -59,6 +71,10 @@ public class AuthAction {
         return UserResponse.from(user);
     }
 
+    /**
+     * この端末のリフレッシュトークンを DB から消し、ブラウザの Cookie も消す。
+     * Cookie を消すだけだと、控えておいたトークンでログインを続けられてしまうため、DB からも消す。
+     */
     @POST
     @Path("/logout")
     public void logout(HttpRequest request, ExecutionContext context) {
@@ -72,6 +88,10 @@ public class AuthAction {
         response.addCookie(authCookieService.createExpiredRefreshTokenCookie());
     }
 
+    /**
+     * ログイン中のユーザーの情報を返す。
+     * 画面の JavaScript からは HttpOnly の Cookie を読めないので、ログインしているかどうかをこの API で確かめる。
+     */
     @GET
     @Path("/me")
     @Produces(MediaType.APPLICATION_JSON)
@@ -79,6 +99,10 @@ public class AuthAction {
         return UserResponse.from(CurrentUser.findUser());
     }
 
+    /**
+     * CSRF トークンを作り、Cookie で渡す。
+     * ログインの API にもこのトークンが必要なので、ログインしていなくても呼べるようにしている。
+     */
     @GET
     @Path("/csrf")
     public void issueCsrfToken(ExecutionContext context) {

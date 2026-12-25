@@ -5,7 +5,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
-/** トークンを、DB に保存するためのハッシュ値に変える。 */
+/**
+ * トークンを、DB に保存するためのハッシュ値に変える。
+ * トークンはパスワードと違って長いランダムな値で、総当たりされる心配がないので、BCrypt ではなく速い SHA-256 を使う。
+ */
 public class TokenHasher {
 
     /** SHA-256 のハッシュ値を、16進数の文字列（64文字）で返す。 */

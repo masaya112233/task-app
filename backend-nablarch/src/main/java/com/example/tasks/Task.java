@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/** tasks テーブルの1行。 */
 @Entity
 @Table(name = "tasks")
 public class Task {

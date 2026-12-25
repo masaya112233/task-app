@@ -24,11 +24,13 @@ import com.example.auth.CurrentUser;
 import com.example.auth.AuthCookieService;
 import com.example.auth.RefreshTokenService;
 
+/** ユーザーの登録と、パスワードの変更の API。 */
 @Path("/api/users")
 public class UserAction {
     
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
+    /** 一般ユーザーを登録し、201 と登録したユーザーを返す。管理者だけが使える。 */
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
@@ -47,6 +49,7 @@ public class UserAction {
         try {
             UniversalDao.insert(user);
         } catch (DuplicateStatementException ex) {
+            // 先に探してから登録すると、同時に登録されたときに見逃すので、DB の重複エラーで判断する
             throw new EmailAlreadyExistsException();
         }
 
@@ -56,6 +59,10 @@ public class UserAction {
         return response;
     }
 
+    /**
+     * 自分のパスワードを変更する。
+     * パスワードを知られていたときのために、すべての端末のリフレッシュトークンを消し、今の端末にだけ新しいものを渡す。
+     */
     @PUT
     @Path("/me/password")
     @Consumes(MediaType.APPLICATION_JSON)

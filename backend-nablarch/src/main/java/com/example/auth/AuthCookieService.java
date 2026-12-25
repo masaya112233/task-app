@@ -14,6 +14,10 @@ import nablarch.fw.web.servlet.ServletExecutionContext;
 
 import com.example.token.RandomTokenGenerator;
 
+/**
+ * 認証に使う Cookie を作る。
+ * 名前・path・期限などの設定がずれると、Cookie を消せなくなったり安全でなくなったりするので、1か所にまとめる。
+ */
 public class AuthCookieService {
 
     public static final String REFRESH_TOKEN_COOKIE = "refresh_token";
@@ -48,7 +52,10 @@ public class AuthCookieService {
         response.addCookie(createRefreshTokenCookie(refreshToken));
     }
 
-    /** アクセストークン（JWT）を作り、それを入れた Cookie を返す。Cookie は JWT と同じ期限で消える。 */
+    /**
+     * アクセストークン（JWT）を作り、それを入れた Cookie を返す。
+     * 使えなくなった JWT が送られ続けないように、Cookie も JWT と同じ期限で消えるようにする。
+     */
     public Cookie createAccessTokenCookie(User user) {
         String token = jwtService.create(new JwtClaims(user.getId(), user.getRole()));
 
@@ -60,12 +67,15 @@ public class AuthCookieService {
         return createCookie(REFRESH_TOKEN_COOKIE, token, REFRESH_TOKEN_PATH, refreshTokenTtlSeconds);
     }
 
-    /** ブラウザに残っているアクセストークンを消すための Cookie を返す。 */
+    /**
+     * ブラウザに残っているアクセストークンを消すための Cookie を返す。
+     * サーバーからは直接消せないので、名前と path が同じで期限が 0 秒の Cookie を送り、ブラウザに消してもらう。
+     */
     public Cookie createExpiredAccessTokenCookie() {
         return createCookie(ACCESS_TOKEN_COOKIE, "", ACCESS_TOKEN_PATH, 0);
     }
 
-    /** ブラウザに残っているリフレッシュトークンを消すための Cookie を返す。 */
+    /** ブラウザに残っているリフレッシュトークンを消すための Cookie を返す。仕組みはアクセストークンと同じ。 */
     public Cookie createExpiredRefreshTokenCookie() {
         return createCookie(REFRESH_TOKEN_COOKIE, "", REFRESH_TOKEN_PATH, 0);
     }
@@ -85,6 +95,15 @@ public class AuthCookieService {
         return cookies == null ? null : cookies.get(name);
     }
 
+    /**
+     * 共通の設定をした Cookie を作る。
+     *
+     * <ul>
+     * <li>HttpOnly：悪意のある JavaScript に読まれないようにする
+     * <li>Secure：暗号化された通信（HTTPS）でだけ送る。開発中は HTTP なので、設定で切り替える
+     * <li>SameSite=Lax：別のサイトからの POST などでは送られないようにする
+     * </ul>
+     */
     private Cookie createCookie(String name, String value, String path, int maxAge) {
         Cookie cookie = new Cookie(name, value);
         cookie.setHttpOnly(true);
@@ -95,6 +114,7 @@ public class AuthCookieService {
         return cookie;
     }
 
+    // 以下の setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setJwtService(JwtService jwtService) {
         this.jwtService = jwtService;
     }

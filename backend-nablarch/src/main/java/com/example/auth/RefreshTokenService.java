@@ -9,7 +9,10 @@ import com.example.token.TokenHasher;
 import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
 
-/** リフレッシュトークンの発行と確認を行う。 */
+/**
+ * リフレッシュトークンの発行・確認・削除を行う。
+ * 長く使えるトークンなので、途中で使えなくできるように DB で管理する。
+ */
 public class RefreshTokenService {
     
     private final RandomTokenGenerator randomTokenGenerator = new RandomTokenGenerator();
@@ -62,6 +65,10 @@ public class RefreshTokenService {
                 UniversalDao.findAllBySqlFile(RefreshToken.class, "FIND_BY_USER_ID", Map.of("userId", userId)));
     }
 
+    /**
+     * DB から、期限内のトークンを探す。なければ 401 にする。
+     * DB にはハッシュ値しかないので、受け取った値も同じ方法でハッシュ値にしてから探す。
+     */
     private RefreshToken findValidToken(String token) {
         if (token == null) {
             throw new UnauthenticatedException();
@@ -76,6 +83,7 @@ public class RefreshTokenService {
         }
     }
 
+    // この setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setTtlSeconds(int ttlSeconds) {
         this.ttlSeconds = ttlSeconds;
     }

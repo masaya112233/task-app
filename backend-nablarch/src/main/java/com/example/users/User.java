@@ -9,6 +9,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+/**
+ * users テーブルの1行。
+ * DB の中身が漏れても元のパスワードがわからないように、パスワードはハッシュ値で保存する。
+ */
 @Entity
 @Table(name = "users")
 public class User {

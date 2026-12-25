@@ -20,10 +20,18 @@ import com.example.auth.InvalidCsrfTokenException;
 import com.example.auth.ForbiddenException;
 import com.example.users.IncorrectPasswordException;
 
+/**
+ * 例外を、ステータスコードと { message } の JSON に変える。
+ * API の処理では例外を投げるだけで済むように、エラーの返し方を1か所にまとめる。
+ */
 public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
     
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    /**
+     * 例外の種類に合ったエラーの応答を作る。
+     * 想定していない例外は、内部の情報が利用者に見えないように、Nablarch の標準の処理（500）に任せる。
+     */
     @Override
     public HttpResponse build(HttpRequest request, ExecutionContext context, Throwable throwable) {
         if (throwable instanceof ApplicationException ex) {
@@ -54,6 +62,7 @@ public class JsonErrorResponseBuilder extends ErrorResponseBuilder{
         return super.build(request, context, throwable);
     }
 
+    /** ステータスコードとメッセージから、JSON の応答を作る。 */
     private HttpResponse createResponse(HttpResponse.Status status, String message) {
         HttpResponse response = new HttpResponse(status.getStatusCode());
         response.setContentType(MediaType.APPLICATION_JSON + ";charset=UTF-8");

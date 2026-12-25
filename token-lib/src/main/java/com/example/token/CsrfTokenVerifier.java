@@ -3,7 +3,10 @@ package com.example.token;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-/** CSRF 対策として、Cookie とヘッダーのトークンが同じか確かめる。 */
+/**
+ * CSRF 対策として、Cookie とヘッダーのトークンが同じか確かめる。
+ * 2つを比べるだけで確かめられるので、トークンをサーバーに保存しておく必要がない。
+ */
 public class CsrfTokenVerifier {
 
     /** 両方に値があり、同じなら true を返す。 */

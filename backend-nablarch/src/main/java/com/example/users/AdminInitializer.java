@@ -14,7 +14,10 @@ import nablarch.core.log.Logger;
 import nablarch.core.log.LoggerManager;
 import nablarch.core.repository.initialization.Initializable;
 
-/** ユーザー登録は管理者しかできないので、起動時に最初の管理者を作る。 */
+/**
+ * 起動時に最初の管理者を作る。
+ * ユーザー登録は管理者しかできないので、管理者が1人もいないと誰も登録できないため。
+ */
 public class AdminInitializer implements Initializable {
 
     private static final Logger LOGGER = LoggerManager.get(AdminInitializer.class);
@@ -25,6 +28,7 @@ public class AdminInitializer implements Initializable {
     private String email;
     private String password;
 
+    /** 起動時に Nablarch から一度だけ呼ばれる。設定がなければ、管理者を作らずに起動を続ける。 */
     @Override
     public void initialize() {
         if (isBlank(email) || isBlank(password)) {
@@ -42,6 +46,7 @@ public class AdminInitializer implements Initializable {
         }.doTransaction();
     }
 
+    /** 管理者を作る。起動するたびに呼ばれるので、同じメールアドレスの人がいれば何もしない。 */
     private void createAdminIfAbsent() {
         if (UniversalDao.exists(User.class, "FIND_BY_EMAIL", Map.of("email", email))) {
             return;
@@ -59,10 +64,12 @@ public class AdminInitializer implements Initializable {
         LOGGER.logInfo("最初の管理者を作成しました");
     }
 
+    /** 値がないか、空白だけなら true を返す。 */
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 
+    // 以下の setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setTransactionManager(SimpleDbTransactionManager transactionManager) {
         this.transactionManager = transactionManager;
     }

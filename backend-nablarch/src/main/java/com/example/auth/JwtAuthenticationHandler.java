@@ -11,7 +11,10 @@ import nablarch.fw.web.HttpRequest;
 import nablarch.fw.web.HttpRequestHandler;
 import nablarch.fw.web.HttpResponse;
 
-/** Cookie の JWT を確かめ、ログインしていなければ 401 にする。 */
+/**
+ * Cookie の JWT を確かめ、ログインしていなければ 401 にする。
+ * API ごとに書くと確認を忘れるおそれがあるので、すべての API の前に動くハンドラで確かめる。
+ */
 public class JwtAuthenticationHandler implements HttpRequestHandler{
 
     // 書き忘れた API が誰でも呼べる状態にならないように、ログイン不要のものだけを書く
@@ -24,6 +27,7 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
 
     private JwtService jwtService;
 
+    /** ログインが必要な API なら JWT を確かめ、ユーザーの情報を CurrentUser に入れてから次の処理に進む。 */
     @Override
     public HttpResponse handle(HttpRequest request, ExecutionContext context) {
         if (!isPublic(request)) {
@@ -33,10 +37,15 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
         return context.handleNext(request);
     }
 
+    /**
+     * ログインしていなくても呼べる API なら true を返す。
+     * URL の書き方を変えてすり抜けられないように、メソッドと URL が完全に同じときだけ true にする。
+     */
     private boolean isPublic(HttpRequest request) {
         return PUBLIC_APIS.contains(request.getMethod() + " " + request.getRequestPath());
     }
 
+    /** Cookie の JWT を確かめ、中身を返す。正しくなければ 401 にする。 */
     private JwtClaims verifyAccessToken(HttpRequest request) {
         String token = AuthCookieService.findCookieValue(request, AuthCookieService.ACCESS_TOKEN_COOKIE);
         try {
@@ -47,6 +56,7 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
         }
     }
 
+    // 以下の setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setJwtService(JwtService jwtService) {
         this.jwtService = jwtService;
     }
