@@ -1,5 +1,6 @@
 package com.example.token;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -97,6 +98,14 @@ class JwtServiceTest {
     void 鍵が32バイト未満ならJwtServiceを作れない() {
         assertThrows(IllegalArgumentException.class,
                 () -> new JwtService(new byte[31], ISSUER, TTL));
+    }
+
+    @Test
+    void roleを指定しなければJWTにroleの項目が入らない() {
+        String token = jwtService.create(new JwtClaims(5));
+
+        assertTrue(JWT.decode(token).getClaim("role").isMissing());
+        assertEquals(new JwtClaims(5, null), jwtService.verify(token));
     }
 
     private void assertInvalid(String token) {

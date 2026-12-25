@@ -5,6 +5,7 @@ import java.time.Instant;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
+import com.auth0.jwt.JWTCreator;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
@@ -39,13 +40,16 @@ public class JwtService {
     public String create(JwtClaims claims) {
         Instant now = Instant.now();
 
-        return JWT.create()
+        JWTCreator.Builder builder = JWT.create()
                 .withIssuer(issuer)
                 .withSubject(String.valueOf(claims.userId()))
                 .withIssuedAt(now)
-                .withExpiresAt(now.plus(ttl))
-                .withClaim("role", claims.role())
-                .sign(algorithm);
+                .withExpiresAt(now.plus(ttl));
+        // null のまま渡すと "role":null が入るので、指定があるときだけ入れる
+        if (claims.role() != null) {
+            builder.withClaim("role", claims.role());
+        }
+        return builder.sign(algorithm);
     }
 
     /**
@@ -58,9 +62,6 @@ public class JwtService {
             DecodedJWT jwt = verifier.verify(token);
             long userId = Long.parseLong(jwt.getSubject());
             String role = jwt.getClaim("role").asString();
-            if (role == null) {
-                throw new InvalidJwtException("JWT に role がありません", null);
-            }
             return new JwtClaims(userId, role);
         } catch (JWTVerificationException | NumberFormatException e) {
             throw new InvalidJwtException("JWT が正しくありません", e);
