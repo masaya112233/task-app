@@ -82,6 +82,14 @@ public class AuthAction {
         }
     }
 
+    @GET
+    @Path("/csrf")
+    public void issueCsrfToken(ExecutionContext context) {
+        AuthCookieService authCookieService = SystemRepository.get("authCookieService");
+        ((ServletExecutionContext) context).getServletResponse()
+                .addCookie(authCookieService.createCsrfTokenCookie());
+    }
+
     /** ログインした状態にするため、アクセストークンとリフレッシュトークンの Cookie を付ける。 */
     private void addLoginCookies(User user, ExecutionContext context) {
         AuthCookieService authCookieService = SystemRepository.get("authCookieService");

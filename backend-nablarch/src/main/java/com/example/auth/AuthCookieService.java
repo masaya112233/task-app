@@ -9,6 +9,8 @@ import jakarta.servlet.http.Cookie;
 import nablarch.fw.web.HttpCookie;
 import nablarch.fw.web.HttpRequest;
 
+import com.example.token.RandomTokenGenerator;
+
 public class AuthCookieService {
 
     public static final String REFRESH_TOKEN_COOKIE = "refresh_token";
@@ -18,6 +20,15 @@ public class AuthCookieService {
     
     public static final String ACCESS_TOKEN_COOKIE = "access_token";
     private static final String ACCESS_TOKEN_PATH = "/api";
+
+    // フロントが読む名前なので、変えるときはフロントの csrf.ts も合わせる
+    public static final String CSRF_TOKEN_COOKIE = "XSRF-TOKEN";
+    // Cookie は、path の下にある画面の JavaScript からしか読めないので、すべての画面を対象にする
+    private static final String CSRF_TOKEN_PATH = "/";
+    // 期限を決めず、ブラウザを閉じたら消えるようにする
+    private static final int UNTIL_BROWSER_CLOSES = -1;
+
+    private final RandomTokenGenerator randomTokenGenerator = new RandomTokenGenerator();
 
     private JwtService jwtService;
     private int accessTokenTtlSeconds;
@@ -43,6 +54,15 @@ public class AuthCookieService {
     /** ブラウザに残っているリフレッシュトークンを消すための Cookie を返す。 */
     public Cookie createExpiredRefreshTokenCookie() {
         return createCookie(REFRESH_TOKEN_COOKIE, "", REFRESH_TOKEN_PATH, 0);
+    }
+
+    /** CSRF トークンを作り、それを入れた Cookie を返す。 */
+    public Cookie createCsrfTokenCookie() {
+        Cookie cookie = createCookie(
+                CSRF_TOKEN_COOKIE, randomTokenGenerator.generate(), CSRF_TOKEN_PATH, UNTIL_BROWSER_CLOSES);
+        // フロントの JavaScript が値を読み、ヘッダーに入れて送り返すため
+        cookie.setHttpOnly(false);
+        return cookie;
     }
 
     /** リクエストの Cookie の値を返す。なければ null を返す。 */

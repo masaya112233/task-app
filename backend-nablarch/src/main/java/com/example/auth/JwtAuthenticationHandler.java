@@ -19,6 +19,7 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
     private static final Set<String> PUBLIC_APIS = Set.of(
         "POST /api/auth/login",
         "POST /api/auth/refresh",
+        "GET /api/auth/csrf",
         "POST /api/auth/logout"
     );
 

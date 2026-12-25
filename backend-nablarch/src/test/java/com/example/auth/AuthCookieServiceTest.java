@@ -2,6 +2,7 @@ package com.example.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
@@ -55,6 +56,25 @@ class AuthCookieServiceTest {
         assertEquals("Lax", cookie.getAttribute("SameSite"));
         assertEquals("/api/auth", cookie.getPath());
         assertEquals(604800, cookie.getMaxAge());
+    }
+
+    @Test
+    void CSRFトークンのCookieはすべての画面のJavaScriptから読めること() {
+        Cookie cookie = authCookieService.createCsrfTokenCookie();
+
+        assertEquals("XSRF-TOKEN", cookie.getName());
+        assertFalse(cookie.isHttpOnly());
+        assertEquals("Lax", cookie.getAttribute("SameSite"));
+        assertEquals("/", cookie.getPath());
+        // -1 は、ブラウザを閉じるまで
+        assertEquals(-1, cookie.getMaxAge());
+    }
+
+    @Test
+    void CSRFトークンは毎回違う値になること() {
+        assertNotEquals(
+                authCookieService.createCsrfTokenCookie().getValue(),
+                authCookieService.createCsrfTokenCookie().getValue());
     }
 
     @Test

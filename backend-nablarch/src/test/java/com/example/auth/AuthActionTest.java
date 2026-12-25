@@ -69,6 +69,14 @@ class AuthActionTest {
     }
 
     @Test
+    void CSRFトークンをログインせずに受け取れること() {
+        HttpResponse response = support.sendRequest(support.get("/api/auth/csrf"));
+
+        support.assertStatusCode("204 になること", HttpResponse.Status.NO_CONTENT, response);
+        assertFalse(findCookie(response, "XSRF-TOKEN").orElseThrow().isBlank());
+    }
+
+    @Test
     void ログインに失敗するとCookieは返らないこと() {
         HttpResponse response = login("user1@example.com", "wrong-password");
 
