@@ -352,7 +352,7 @@
       <version>7.2.0</version>
     </dependency>
 
-     <!-- JWT・CSRF などのトークンを扱う自作ライブラリ（../token-lib） -->
+    <!-- JWT・CSRF などのトークンを扱う自作ライブラリ（../token-lib） -->
     <dependency>
       <groupId>com.example</groupId>
       <artifactId>token-lib</artifactId>
