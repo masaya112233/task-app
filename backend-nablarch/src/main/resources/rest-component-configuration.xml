@@ -45,6 +45,13 @@
     <property name="ttlSeconds" value="${refreshToken.ttlSeconds}"/>
   </component>
 
+  <!-- 起動時に、最初の管理者を作る -->
+  <component name="adminInitializer" class="com.example.users.AdminInitializer">
+    <property name="transactionManager" ref="defaultDbTransactionManager"/>
+    <property name="email" value="${admin.email}"/>
+    <property name="password" value="${admin.password}"/>
+  </component>
+
   <!-- データベース設定 -->
   <!--
   下記設定ファイルを使用することで、JNDIを用いてコネクションがルックアップされる
@@ -155,6 +162,8 @@
         <component-ref name="codeCache" />
         <!-- リソースのキャッシュ -->
         <component-ref name="stringResourceCache" />
+        <!-- 最初の管理者 -->
+        <component-ref name="adminInitializer" />
       </list>
     </property>
   </component>
