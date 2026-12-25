@@ -10,10 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
-import nablarch.core.db.connection.AppDbConnection;
-import nablarch.core.db.transaction.SimpleDbTransactionExecutor;
-import nablarch.core.db.transaction.SimpleDbTransactionManager;
-import nablarch.core.repository.SystemRepository;
 import nablarch.test.core.http.RestTestSupport;
 import nablarch.test.junit5.extension.http.RestTest;
 
@@ -27,7 +23,7 @@ class RefreshTokenTest {
 
     @Test
     void 保存したトークンをハッシュ値で探せること() {
-        inTransaction(() -> {
+        TestTransaction.run(() -> {
             insert("hash-a", NOW.plusSeconds(1));
 
             RefreshToken found = findValid("hash-a");
@@ -40,7 +36,7 @@ class RefreshTokenTest {
 
     @Test
     void 期限を過ぎたトークンは見つからないこと() {
-        inTransaction(() -> {
+        TestTransaction.run(() -> {
             insert("hash-a", NOW);
 
             assertThrows(NoDataException.class, () -> findValid("hash-a"));
@@ -49,7 +45,7 @@ class RefreshTokenTest {
 
     @Test
     void 保存していないトークンは見つからないこと() {
-        inTransaction(() -> {
+        TestTransaction.run(() -> {
             insert("hash-a", NOW.plusSeconds(1));
 
             assertThrows(NoDataException.class, () -> findValid("hash-b"));
@@ -70,17 +66,5 @@ class RefreshTokenTest {
                 RefreshToken.class,
                 "FIND_VALID_BY_TOKEN_HASH",
                 Map.of("tokenHash", tokenHash, "now", NOW));
-    }
-
-    /** API を通さずに DB を使うので、自分でトランザクションを始める。 */
-    private void inTransaction(Runnable action) {
-        SimpleDbTransactionManager manager = SystemRepository.get("defaultDbTransactionManager");
-        new SimpleDbTransactionExecutor<Void>(manager) {
-            @Override
-            public Void execute(AppDbConnection connection) {
-                action.run();
-                return null;
-            }
-        }.doTransaction();
     }
 }

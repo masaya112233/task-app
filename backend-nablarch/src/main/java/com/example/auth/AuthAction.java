@@ -15,6 +15,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.servlet.http.HttpServletResponse;
 
 import nablarch.common.dao.NoDataException;
 import nablarch.common.dao.UniversalDao;
@@ -35,10 +36,7 @@ public class AuthAction {
     public UserResponse login(LoginRequest request, ExecutionContext context) {
         User user = findUserByCredentials(request);
 
-        // RESTful 用の Nablarch は HttpResponse の Cookie を書き出さないので、サーブレットのレスポンスに直接付ける
-        AuthCookieService authCookieService = SystemRepository.get("authCookieService");
-        ((ServletExecutionContext) context).getServletResponse()
-                .addCookie(authCookieService.createAccessTokenCookie(user));
+        addLoginCookies(user, context);
 
         return UserResponse.from(user);
     }
@@ -53,6 +51,18 @@ public class AuthAction {
             // JWT は正しくても、ユーザーが削除されていることがある
             throw new UnauthenticatedException();
         }
+    }
+
+    /** ログインした状態にするため、アクセストークンとリフレッシュトークンの Cookie を付ける。 */
+    private void addLoginCookies(User user, ExecutionContext context) {
+        AuthCookieService authCookieService = SystemRepository.get("authCookieService");
+        RefreshTokenService refreshTokenService = SystemRepository.get("refreshTokenService");
+        String refreshToken = refreshTokenService.createToken(user.getId());
+
+        // RESTful 用の Nablarch は HttpResponse の Cookie を書き出さないので、サーブレットのレスポンスに直接付ける
+        HttpServletResponse response = ((ServletExecutionContext) context).getServletResponse();
+        response.addCookie(authCookieService.createAccessTokenCookie(user));
+        response.addCookie(authCookieService.createRefreshTokenCookie(refreshToken));
     }
 
     /**

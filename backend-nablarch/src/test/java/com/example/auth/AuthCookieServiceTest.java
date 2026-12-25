@@ -24,6 +24,7 @@ class AuthCookieServiceTest {
     void setUp() {
         authCookieService.setJwtService(jwtService);
         authCookieService.setAccessTokenTtlSeconds(900);
+        authCookieService.setRefreshTokenTtlSeconds(604800);
     }
 
     @Test
@@ -42,6 +43,18 @@ class AuthCookieServiceTest {
         assertEquals("Lax", cookie.getAttribute("SameSite"));
         assertEquals("/api", cookie.getPath());
         assertEquals(900, cookie.getMaxAge());
+    }
+
+    @Test
+    void リフレッシュトークンのCookieは認証のAPIにだけ送られること() {
+        Cookie cookie = authCookieService.createRefreshTokenCookie("token-a");
+
+        assertEquals("refresh_token", cookie.getName());
+        assertEquals("token-a", cookie.getValue());
+        assertTrue(cookie.isHttpOnly());
+        assertEquals("Lax", cookie.getAttribute("SameSite"));
+        assertEquals("/api/auth", cookie.getPath());
+        assertEquals(604800, cookie.getMaxAge());
     }
 
     @Test

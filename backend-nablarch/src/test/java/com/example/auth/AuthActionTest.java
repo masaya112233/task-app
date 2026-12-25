@@ -1,8 +1,10 @@
 package com.example.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,10 +15,12 @@ import org.junit.jupiter.api.Test;
 
 import com.example.token.JwtClaims;
 import com.example.token.JwtService;
+import com.example.token.TokenHasher;
 import com.jayway.jsonpath.JsonPath;
 
 import jakarta.ws.rs.core.MediaType;
 
+import nablarch.common.dao.UniversalDao;
 import nablarch.core.repository.SystemRepository;
 import nablarch.fw.web.HttpResponse;
 import nablarch.test.core.http.RestTestSupport;
@@ -43,15 +47,34 @@ class AuthActionTest {
         HttpResponse response = login("user1@example.com", "password123");
 
         JwtService jwtService = SystemRepository.get("jwtService");
-        String token = findAccessToken(response).orElseThrow();
+        String token = findCookie(response, "access_token").orElseThrow();
         assertEquals(new JwtClaims(101, "USER"), jwtService.verify(token));
+    }
+
+    @Test
+    void ログインするとリフレッシュトークンがハッシュ値で保存されること() {
+        LocalDateTime before = LocalDateTime.now();
+
+        HttpResponse response = login("user1@example.com", "password123");
+
+        String token = findCookie(response, "refresh_token").orElseThrow();
+        List<RefreshToken> saved = findSavedRefreshTokens();
+        assertEquals(1, saved.size());
+        assertEquals(101, saved.get(0).getUserId());
+        assertEquals(new TokenHasher().hash(token), saved.get(0).getTokenHash());
+        // 期限は、ログインしてから7日後（処理にかかる時間の分だけ幅を持たせる）
+        LocalDateTime expiresAt = saved.get(0).getExpiresAt();
+        assertFalse(expiresAt.isBefore(before.plusDays(7)));
+        assertTrue(expiresAt.isBefore(before.plusDays(7).plusMinutes(1)));
     }
 
     @Test
     void ログインに失敗するとCookieは返らないこと() {
         HttpResponse response = login("user1@example.com", "wrong-password");
 
-        assertTrue(findAccessToken(response).isEmpty());
+        assertTrue(findCookie(response, "access_token").isEmpty());
+        assertTrue(findCookie(response, "refresh_token").isEmpty());
+        assertTrue(findSavedRefreshTokens().isEmpty());
     }
 
     @Test
@@ -113,11 +136,15 @@ class AuthActionTest {
                         .setBody(Map.of("email", email, "password", password)));
     }
 
-    private Optional<String> findAccessToken(HttpResponse response) {
+    private Optional<String> findCookie(HttpResponse response, String name) {
         return response.getHttpCookies().stream()
-                .map(cookie -> cookie.get("access_token"))
+                .map(cookie -> cookie.get(name))
                 .filter(Objects::nonNull)
                 .findFirst();
+    }
+
+    private List<RefreshToken> findSavedRefreshTokens() {
+        return TestTransaction.execute(() -> List.copyOf(UniversalDao.findAll(RefreshToken.class)));
     }
 
     /** レスポンスの JSON を読む。Excel の値は全部文字列なので、数も文字列にそろえる。 */

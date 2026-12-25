@@ -36,7 +36,12 @@
   <component name="authCookieService" class="com.example.auth.AuthCookieService">
     <property name="jwtService" ref="jwtService"/>
     <property name="accessTokenTtlSeconds" value="${jwt.accessTokenTtlSeconds}"/>
+    <property name="refreshTokenTtlSeconds" value="${refreshToken.ttlSeconds}"/>
     <property name="secure" value="${cookie.secure}"/>
+  </component>
+  <!-- リフレッシュトークンの発行 -->
+  <component name="refreshTokenService" class="com.example.auth.RefreshTokenService">
+    <property name="ttlSeconds" value="${refreshToken.ttlSeconds}"/>
   </component>
 
   <!-- データベース設定 -->
