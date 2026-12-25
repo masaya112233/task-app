@@ -77,7 +77,6 @@ public class UserAction {
         user.setUpdatedAt(LocalDateTime.now());
         UniversalDao.update(user);
 
-        // ほかの端末はログインし直しにし、今の端末だけはログインを続けられるようにする
         RefreshTokenService refreshTokenService = SystemRepository.get("refreshTokenService");
         refreshTokenService.deleteAllTokens(user.getId());
         AuthCookieService authCookieService = SystemRepository.get("authCookieService");

@@ -48,7 +48,6 @@ class JwtServiceTest {
 
     @Test
     void 期限切れのJWTは拒否する() {
-        // 有効期間をマイナスにして、作った時点で期限が切れている JWT にする
         JwtService expired = new JwtService(SECRET, ISSUER, Duration.ofMinutes(-1));
 
         assertInvalid(expired.create(new JwtClaims(5, "ADMIN")));

@@ -83,7 +83,6 @@ public class RefreshTokenService {
         }
     }
 
-    // この setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setTtlSeconds(int ttlSeconds) {
         this.ttlSeconds = ttlSeconds;
     }

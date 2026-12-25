@@ -38,7 +38,6 @@ class RefreshApiTest {
         JwtService jwtService = SystemRepository.get("jwtService");
         assertEquals(new JwtClaims(101, "USER"), jwtService.verify(findCookie(response, "access_token")));
 
-        // DB には、新しいトークンだけが残っている
         String newToken = findCookie(response, "refresh_token");
         assertNotEquals("old-token", newToken);
         assertEquals(List.of(new TokenHasher().hash(newToken)), findSavedHashes());

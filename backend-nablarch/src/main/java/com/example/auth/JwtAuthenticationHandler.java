@@ -56,7 +56,6 @@ public class JwtAuthenticationHandler implements HttpRequestHandler{
         }
     }
 
-    // 以下の setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setJwtService(JwtService jwtService) {
         this.jwtService = jwtService;
     }

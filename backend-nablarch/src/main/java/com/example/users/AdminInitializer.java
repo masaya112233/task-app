@@ -69,7 +69,6 @@ public class AdminInitializer implements Initializable {
         return value == null || value.isBlank();
     }
 
-    // 以下の setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setTransactionManager(SimpleDbTransactionManager transactionManager) {
         this.transactionManager = transactionManager;
     }

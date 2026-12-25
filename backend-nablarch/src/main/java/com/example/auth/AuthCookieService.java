@@ -31,7 +31,6 @@ public class AuthCookieService {
     public static final String CSRF_TOKEN_COOKIE = "XSRF-TOKEN";
     // Cookie は、path の下にある画面の JavaScript からしか読めないので、すべての画面を対象にする
     private static final String CSRF_TOKEN_PATH = "/";
-    // 期限を決めず、ブラウザを閉じたら消えるようにする
     private static final int UNTIL_BROWSER_CLOSES = -1;
 
     private final RandomTokenGenerator randomTokenGenerator = new RandomTokenGenerator();
@@ -113,7 +112,6 @@ public class AuthCookieService {
         return cookie;
     }
 
-    // 以下の setter は、Nablarch が XML に書かれた値を渡すために使う
     public void setJwtService(JwtService jwtService) {
         this.jwtService = jwtService;
     }

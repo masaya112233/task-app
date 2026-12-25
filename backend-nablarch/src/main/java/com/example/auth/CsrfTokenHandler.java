@@ -19,7 +19,6 @@ public class CsrfTokenHandler implements HttpRequestHandler {
     // フロントが送る名前なので、変えるときはフロントの csrf.ts も合わせる
     private static final String CSRF_TOKEN_HEADER = "X-XSRF-TOKEN";
 
-    // データを変えないメソッドだけを書き、それ以外は必ず確かめる
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
     private final CsrfTokenVerifier csrfTokenVerifier = new CsrfTokenVerifier();

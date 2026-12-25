@@ -57,7 +57,6 @@ class ChangePasswordApiTest {
 
         assertTrue(findCookie(response, "access_token").isPresent());
         String newToken = findCookie(response, "refresh_token").orElseThrow();
-        // ほかのユーザーのトークンは消えない
         assertEquals(hashes(newToken, "other-user"), findSavedHashes());
     }
 
