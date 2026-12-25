@@ -1,0 +1,58 @@
+package com.example.auth;
+
+import java.util.Map;
+
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import com.example.users.User;
+import com.example.users.UserResponse;
+
+import jakarta.validation.Valid;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+import nablarch.common.dao.NoDataException;
+import nablarch.common.dao.UniversalDao;
+
+@Path("/api/auth")
+public class AuthAction {
+    
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    @POST
+    @Path("/login")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @Valid
+    public UserResponse login(LoginRequest request) {
+        User user = findUserByCredentials(request);
+
+        return UserResponse.from(user);
+    }
+
+    /**
+     * メールアドレスとパスワードが正しいユーザーを返す。
+     * 登録されているかどうかを知られないように、どちらが間違っていても同じ例外を投げる。
+     */
+    private User findUserByCredentials(LoginRequest request) {
+        User user;
+        try {
+            user = UniversalDao.findBySqlFile(
+                    User.class,
+                    "FIND_BY_EMAIL",
+                    Map.of("email", request.email()));
+        } catch (NoDataException ex) {
+            throw new InvalidCredentialsException();
+        }
+
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            throw new InvalidCredentialsException();
+        }
+
+        return user;
+    }
+}
