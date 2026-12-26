@@ -1,0 +1,46 @@
+name: task-app-nablarch
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: taskapp_nablarch
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # 最初の起動のときだけ実行され、テーブルを作る
+      - ./backend-nablarch/db/ddl/postgresql/create.sql:/docker-entrypoint-initdb.d/create.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${DB_USERNAME}", "-d", "taskapp_nablarch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # nginx.conf の転送先に合わせて、名前は backend にする
+  backend:
+    build:
+      context: .
+      dockerfile: backend-nablarch/Dockerfile
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/taskapp_nablarch
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      # 手元では HTTPS を使わないので false。公開するときは消す
+      COOKIE_SECURE: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

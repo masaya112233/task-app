@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Context>
+  <!-- 本番用の env.properties にある java:comp/env/datasource の接続先 -->
+  <Resource name="datasource"
+            type="javax.sql.DataSource"
+            driverClassName="org.postgresql.Driver"
+            url="${DB_URL}"
+            username="${DB_USERNAME}"
+            password="${DB_PASSWORD}"
+            maxTotal="10"
+            validationQuery="SELECT 1"
+            testOnBorrow="true"/>
+</Context>

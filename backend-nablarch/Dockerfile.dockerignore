@@ -1,0 +1,6 @@
+*
+!token-lib
+!backend-nablarch
+**/target
+**/*.log
+**/.env

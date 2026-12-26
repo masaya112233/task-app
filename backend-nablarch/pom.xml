@@ -218,6 +218,13 @@
       <artifactId>spring-security-crypto</artifactId>
       <version>7.2.0</version>
     </dependency>
+    <!-- spring-security-crypto が内部で使う。自動では入らないので、ここで追加する -->
+    <dependency>
+      <groupId>commons-logging</groupId>
+      <artifactId>commons-logging</artifactId>
+      <version>1.4.0</version>
+      <scope>runtime</scope>
+    </dependency>
 
     <!-- Cookie を作るために使う。実行時はサーバー（Jetty）が持っているので provided にする -->
     <dependency>
