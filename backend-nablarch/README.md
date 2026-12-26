@@ -25,7 +25,8 @@ API の URL・JSON の形・Cookie の名前は、Spring Boot 版と同じです
 | データベースの読み書き | Spring Data JPA | ユニバーサル DAO と SQL ファイル |
 | ログインと CSRF の確認 | Spring Security | 自作のハンドラと [`token-lib/`](../token-lib) |
 | 準備データを使うテスト | Java で書く | Excel に書く |
-| Docker Compose・CI | 対応 | 未対応 |
+| CI | 対応 | 対応 |
+| Docker Compose | 対応 | 未対応 |
 
 ## 使用技術
 
