@@ -112,7 +112,8 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [frontend, backend]
+    needs: [frontend, backend, backend-nablarch]
     steps:
       - uses: actions/checkout@v7
       - run: docker compose build
+      - run: docker compose -f compose.nablarch.yaml build
