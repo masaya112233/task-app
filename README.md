@@ -90,6 +90,7 @@
 task-app/
 ├── .github/workflows/           # CI の設定（GitHub Actions）
 ├── compose.yaml                 # 画面・API・DB をまとめて起動する設定
+├── compose.nablarch.yaml        # 同じ設定の Nablarch 版
 ├── frontend/                    # 画面（React）
 │   └── src/
 │       ├── features/

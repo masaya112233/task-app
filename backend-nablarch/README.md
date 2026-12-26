@@ -21,12 +21,12 @@ API の URL・JSON の形・Cookie の名前は、Spring Boot 版と同じです
 | Java | 25 | 21 |
 | 開発時のポート | 8080 | 9080 |
 | データベース名 | `taskapp` | `taskapp_nablarch` |
-| テーブルの作成 | Flyway が起動時に実行 | SQL ファイルを手で実行 |
+| テーブルの作成 | Flyway が起動時に実行 | SQL ファイルを実行（Docker Compose では最初の起動時に自動、開発時は手で実行） |
 | データベースの読み書き | Spring Data JPA | ユニバーサル DAO と SQL ファイル |
 | ログインと CSRF の確認 | Spring Security | 自作のハンドラと [`token-lib/`](../token-lib) |
 | 準備データを使うテスト | Java で書く | Excel に書く |
 | CI | 対応 | 対応 |
-| Docker Compose | 対応 | 未対応 |
+| Docker Compose | 対応 | 対応 |
 
 ## 使用技術
 
@@ -34,7 +34,7 @@ API の URL・JSON の形・Cookie の名前は、Spring Boot 版と同じです
 | --- | --- |
 | 言語 | Java 21 |
 | フレームワーク | Nablarch 6u3（RESTful ウェブサービス） |
-| サーバー | Jetty 12（開発用） |
+| サーバー | Tomcat 10.1（Docker Compose）、Jetty 12（開発用） |
 | 認証 | JWT（java-jwt）、リフレッシュトークン、BCrypt（spring-security-crypto） |
 | データベース | PostgreSQL 17 |
 | テスト | JUnit 5、Nablarch テスティングフレームワーク |
@@ -90,8 +90,11 @@ Excel を使うテストでも、AI ツール（Claude Code）で問題なく作
 
 ```text
 task-app/
+├── compose.nablarch.yaml            # 画面・API・DB をまとめて起動する設定
 ├── token-lib/                       # トークンを扱う自作ライブラリ（JWT、ランダムな値、ハッシュ値、CSRF）
 └── backend-nablarch/                # API（Nablarch）
+    ├── Dockerfile                   # API のイメージを作る設定
+    ├── docker/context.xml           # Tomcat に登録するデータベースの接続先
     ├── db/
     │   ├── ddl/postgresql/          # テーブルを作る SQL・消す SQL
     │   └── data/postgresql/         # 開発用のテストデータ
@@ -111,6 +114,38 @@ task-app/
 ```
 
 ## 動かし方
+
+Docker だけで、画面・API・データベースをまとめて起動できます。
+
+### 1. 環境変数の設定
+
+Spring Boot 版と同じ `backend/.env` を使います。まだなければ、[アプリ全体の README](../README.md#1-環境変数の設定) を見て作ってください。
+
+### 2. 起動
+
+`task-app` フォルダで実行します。
+
+```bash
+docker compose -f compose.nablarch.yaml --env-file backend/.env up -d --build
+```
+
+http://localhost:3000 を開き、`.env` に設定した管理者のメールアドレスとパスワードでログインします。
+初回の起動時に、テーブルと管理者のユーザーが自動で作られます。
+
+Spring Boot 版の Docker Compose も同じ 3000 番のポートを使うため、同時には起動できません。
+切り替えるときは、先にログアウトし、起動中のほうを停止してください。
+
+### 3. 停止
+
+```bash
+docker compose -f compose.nablarch.yaml --env-file backend/.env down
+```
+
+データは残ります。データも消す場合は、最後に `-v` を付けます。
+
+## 開発用の起動方法
+
+コードの変更をすぐに確認できるように、データベースだけを Docker で動かし、バックエンドとフロントエンドは直接起動します。
 
 ### 必要なもの
 
@@ -232,7 +267,7 @@ docker exec postgres-taskapp psql -U taskapp -d taskapp_nablarch_test -c "ALTER 
 
 最後のコマンドは、データベースが自動で付ける ID を 1000000 から始めるためのものです。Excel の準備データでは ID を `101` のように決めているため、離しておかないと、テストを繰り返すうちに同じ ID になって失敗します。
 
-「動かし方」の2と3を済ませたターミナルで、`backend-nablarch` フォルダから実行します。
+「開発用の起動方法」の2と3を済ませたターミナルで、`backend-nablarch` フォルダから実行します。
 
 Windows（PowerShell）：
 
